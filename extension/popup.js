@@ -27,6 +27,7 @@ const configSection  = document.getElementById('config-section');
 const backendUrlEl   = document.getElementById('backend-url');
 const saveConfigBtn  = document.getElementById('save-config-btn');
 const linkBuilder    = document.getElementById('link-builder');
+const linkAutoApply  = document.getElementById('link-autoapply');
 const linkPrep       = document.getElementById('link-prep');
 const linkNegotiate  = document.getElementById('link-negotiate');
 const linkAccount    = document.getElementById('link-account');
@@ -40,11 +41,12 @@ chrome.storage.local.get(['applystack_token', 'applystack_user', 'applystack_bac
   backendUrlEl.value = backend;
 
   // Set quick action links
-  linkBuilder.href   = `${backend}/app.html`;
-  linkPrep.href      = `${backend}/prep.html`;
-  linkNegotiate.href = `${backend}/negotiate.html`;
-  linkAccount.href   = `${backend}/account.html`;
-  [linkBuilder, linkPrep, linkNegotiate, linkAccount].forEach(a => {
+  linkBuilder.href    = `${backend}/app.html`;
+  linkAutoApply.href  = `${backend}/autoapply.html`;
+  linkPrep.href       = `${backend}/prep.html`;
+  linkNegotiate.href  = `${backend}/negotiate.html`;
+  linkAccount.href    = `${backend}/account.html`;
+  [linkBuilder, linkAutoApply, linkPrep, linkNegotiate, linkAccount].forEach(a => {
     a.addEventListener('click', (e) => { e.preventDefault(); chrome.tabs.create({ url: a.href }); });
   });
 
