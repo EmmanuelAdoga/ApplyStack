@@ -3872,14 +3872,16 @@ function computeLocalScore(job, queryKeywords, vaultSkills, locationPref) {
 
 async function runAgentForUser(userId) {
   try {
-    const cfgRow = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1 AND active=true`, [userId]);
-    if (!cfgRow.rows.length) return { skipped: true, reason: 'no active config' };
+    // Allow manual run even if not active, but require job_title
+    const cfgRow = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1`, [userId]);
+    if (!cfgRow.rows.length) return { skipped: true, reason: 'No configuration saved yet. Please fill in your job title and save first.' };
     const cfg = cfgRow.rows[0];
+    if (!cfg.job_title || !cfg.job_title.trim()) return { skipped: true, reason: 'Please enter a job title before running the agent.' };
     const userRow = await pool.query(`SELECT * FROM users WHERE id=$1`, [userId]);
     if (!userRow.rows.length) return { skipped: true, reason: 'user not found' };
     const user = userRow.rows[0];
     const vault = user.career_vault;
-    if (!vault) return { skipped: true, reason: 'no career vault' };
+    if (!vault) return { skipped: true, reason: 'No Career Vault found. Go to Resume Builder → Career Vault tab and fill in your profile first.' };
 
     const queuedRows = await pool.query(
       `SELECT job_url, company, role FROM agent_queue WHERE user_id=$1 AND found_at > NOW() - INTERVAL '30 days'`, [userId]);
@@ -4022,7 +4024,7 @@ async function runAgentForUser(userId) {
       const emailHtml = `<div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;"><div style="background:linear-gradient(135deg,#1e3a5f,#4f6ef7);padding:24px;border-radius:12px;margin-bottom:24px;"><h1 style="color:#fff;margin:0;">🤖 ApplyAgent Daily Digest</h1><p style="color:rgba(255,255,255,0.8);margin:8px 0 0;">Found <strong>${queued.length} new ${cfg.job_title} job${queued.length>1?'s':''}</strong></p></div><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;"><thead><tr style="background:#f1f5f9;"><th style="padding:10px;text-align:left;font-size:12px;color:#64748b;">Job</th><th style="padding:10px;text-align:center;font-size:12px;color:#64748b;">ATS</th><th style="padding:10px;text-align:center;font-size:12px;color:#64748b;">Action</th></tr></thead><tbody>${jobRows}</tbody></table><div style="text-align:center;margin-top:20px;"><a href="${process.env.APP_URL||'https://tailorcv-onb9.onrender.com'}/agent.html?tab=pending" style="background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;padding:14px 32px;border-radius:50px;text-decoration:none;font-weight:700;">Open ApplyAgent →</a></div></div>`;
       await sendAgentEmail(notifyEmail, `🤖 ApplyAgent found ${queued.length} ${cfg.job_title} job${queued.length>1?'s':''}`, emailHtml);
     }
-    return { found: rawJobs.length, queued: queued.length };
+    return { found: allRaw.length, queued: queued.length };
   } catch(e) { console.error('runAgentForUser error:', e); return { error: e.message }; }
 }
 

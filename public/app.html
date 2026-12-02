@@ -159,8 +159,8 @@
     .step-item:hover .step-dot { filter:brightness(1.12); }
 
     /* ── Step wizard panels ── */
-    .step-panel { display:none; flex-direction:column; gap:20px; }
-    .step-panel.active { display:flex; }
+    .step-panel { display:flex; flex-direction:column; gap:20px; }
+    .step-panel.wz-locked { opacity:0.35; pointer-events:none; filter:blur(1.5px); user-select:none; }
 
     /* ── Step nav bar (Back / Next) ── */
     .step-nav {
@@ -2260,7 +2260,7 @@
   </div>
   </div><!-- end panel0 -->
 
-  <div class="step-panel" id="panel1">
+  <div class="step-panel wz-locked" id="panel1">
   <!-- Step 1: Upload / Library / LinkedIn -->
   <div class="card">
     <div class="sec-hdr">
@@ -2537,7 +2537,7 @@
   </div>
   </div><!-- end panel1 -->
 
-  <div class="step-panel" id="panel2">
+  <div class="step-panel wz-locked" id="panel2">
   <!-- Step 2: Job details -->
   <div class="card">
     <div class="sec-hdr">
@@ -2578,7 +2578,7 @@
   </div>
   </div><!-- end panel2 -->
 
-  <div class="step-panel" id="panel3">
+  <div class="step-panel wz-locked" id="panel3">
   <!-- Step 3: Template · 13 templates in 4-col grid -->
   <div class="card">
     <div class="sec-hdr">
@@ -3499,7 +3499,7 @@
   // ── End app hamburger ─────────────────────────────────
 
 </script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=14"></script>
 
 <!-- Upgrade Modal -->
 <div id="upgradeModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.72);display:none;align-items:center;justify-content:center;padding:20px">

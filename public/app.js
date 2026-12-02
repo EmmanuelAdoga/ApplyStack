@@ -954,17 +954,26 @@ document.addEventListener('DOMContentLoaded', function() {
 var currentStep = 0;
 var appMode = 'build';
 function goStep(n) {
-  var panels = document.querySelectorAll('.step-panel');
-  panels.forEach(function(p, i) { p.classList.toggle('active', i === n); });
+  currentStep = n;
+  // Unlock all panels up to and including n (progressive reveal)
+  for (var i = 0; i <= n; i++) {
+    var p = document.getElementById('panel' + i);
+    if (p) p.classList.remove('wz-locked');
+  }
+  // Update stepper active indicator
   document.querySelectorAll('.step-item').forEach(function(el, i) {
     el.classList.remove('s-active');
     if (i === n) el.classList.add('s-active');
   });
-  currentStep = n;
-  // Scroll to the stepper bar so the active panel is immediately visible
-  var stepper = document.querySelector('.stepper');
-  if (stepper) stepper.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Scroll the newly unlocked panel into view (skip scroll for panel0)
+  if (n > 0) {
+    var target = document.getElementById('panel' + n);
+    if (target) {
+      setTimeout(function(el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }.bind(null, target), 120);
+    }
+  }
 }
 
 // ── Mode-aware element helper ───────────────────────────────────────────────
