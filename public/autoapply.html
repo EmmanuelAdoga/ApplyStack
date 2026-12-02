@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplyStack | Auto-Apply</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:#1a2744; --navy2:#243057; --indigo:#4f6ef7; --indigo2:#3a5ce4;
+      --gray50:#f8fafc; --gray100:#f1f5f9; --gray200:#e2e8f0;
+      --gray400:#94a3b8; --gray600:#475569; --gray800:#1e293b;
+      --green:#166534; --green-bg:#dcfce7; --green-bd:#86efac;
+      --red:#991b1b; --red-bg:#fef2f2; --amber:#92400e; --amber-bg:#fffbeb;
+      --purple:#5b21b6; --purple-bg:#f3e8ff;
+      --radius:12px;
+    }
+    body { font-family:'Inter',system-ui,sans-serif; background:var(--gray50); color:var(--gray800); min-height:100vh; }
+
+    /* ── Nav ── */
+    nav { background:#fff; border-bottom:1px solid var(--gray200); padding:14px 28px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
+    .logo { font-size:1.3rem; font-weight:900; color:var(--navy); text-decoration:none; }
+    .logo span { color:var(--indigo); }
+    .nav-right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+    .nav-link { font-size:.9rem; color:var(--gray600); text-decoration:none; font-weight:500; padding:6px 10px; border-radius:8px; }
+    .nav-link:hover { background:var(--gray100); color:var(--navy); }
+    .nav-link.active { color:var(--indigo); font-weight:700; }
+    .btn-nav { padding:9px 20px; background:var(--indigo); color:#fff; border-radius:50px; font-size:.88rem; font-weight:700; text-decoration:none; }
+
+    /* ── Layout ── */
+    main { max-width:1100px; margin:0 auto; padding:36px 20px 100px; }
+    .page-hdr { margin-bottom:32px; }
+    .page-title { font-size:1.9rem; font-weight:900; color:var(--navy); display:flex; align-items:center; gap:12px; }
+    .page-title .badge { background:linear-gradient(135deg,#4f6ef7,#7c3aed); color:#fff; font-size:.7rem; font-weight:800; padding:3px 10px; border-radius:50px; letter-spacing:.06em; text-transform:uppercase; vertical-align:middle; }
+    .page-sub { font-size:.95rem; color:var(--gray600); margin-top:6px; line-height:1.6; }
+
+    /* ── Two-col layout ── */
+    .layout { display:grid; grid-template-columns:320px 1fr; gap:24px; align-items:start; }
+    @media(max-width:800px){ .layout { grid-template-columns:1fr; } }
+
+    /* ── Card ── */
+    .card { background:#fff; border:1px solid var(--gray200); border-radius:16px; padding:24px; }
+    .card-title { font-size:1rem; font-weight:800; color:var(--navy); margin-bottom:18px; display:flex; align-items:center; gap:8px; }
+    .card-title svg { flex-shrink:0; }
+
+    /* ── Form controls ── */
+    .form-group { margin-bottom:14px; }
+    label { display:block; font-size:.82rem; font-weight:700; color:var(--gray600); margin-bottom:5px; letter-spacing:.02em; }
+    input, select, textarea {
+      width:100%; padding:10px 13px; border:1.5px solid var(--gray200); border-radius:var(--radius);
+      font-size:.9rem; font-family:inherit; outline:none; background:#fff; color:var(--gray800);
+      transition:border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color:var(--indigo); }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+    /* ── Range slider ── */
+    .slider-wrap { display:flex; align-items:center; gap:10px; }
+    .slider-wrap input[type=range] { flex:1; accent-color:var(--indigo); padding:0; border:none; background:none; }
+    .slider-val { font-size:.88rem; font-weight:800; color:var(--indigo); min-width:30px; text-align:right; }
+
+    /* ── Buttons ── */
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:11px 20px; border:none; border-radius:var(--radius); font-size:.9rem; font-weight:700; font-family:inherit; cursor:pointer; transition:all .15s; }
+    .btn-primary { background:var(--indigo); color:#fff; width:100%; }
+    .btn-primary:hover:not(:disabled) { background:var(--indigo2); }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-green { background:#16a34a; color:#fff; }
+    .btn-green:hover:not(:disabled) { background:#15803d; }
+    .btn-green:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-ghost { background:var(--gray100); color:var(--gray800); border:1.5px solid var(--gray200); }
+    .btn-ghost:hover { border-color:var(--indigo); color:var(--indigo); }
+    .btn-sm { padding:7px 14px; font-size:.82rem; }
+    .btn-apply-all { background:linear-gradient(135deg,#4f6ef7,#7c3aed); color:#fff; width:100%; margin-top:14px; }
+    .btn-apply-all:hover:not(:disabled) { opacity:.88; }
+    .btn-apply-all:disabled { opacity:.45; cursor:not-allowed; }
+
+    /* ── Status pill ── */
+    .status-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:50px; font-size:.75rem; font-weight:700; }
+    .pill-idle { background:var(--gray100); color:var(--gray600); }
+    .pill-running { background:#dbeafe; color:#1d4ed8; }
+    .pill-done { background:var(--green-bg); color:var(--green); }
+    .pill-error { background:var(--red-bg); color:var(--red); }
+    .dot-pulse { width:7px; height:7px; border-radius:50%; background:currentColor; animation:pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Stats row ── */
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+    @media(max-width:600px){ .stats-row { grid-template-columns:repeat(2,1fr); } }
+    .stat-box { background:#fff; border:1px solid var(--gray200); border-radius:var(--radius); padding:16px; text-align:center; }
+    .stat-n { font-size:1.8rem; font-weight:900; color:var(--navy); line-height:1; }
+    .stat-l { font-size:.72rem; font-weight:700; color:var(--gray600); text-transform:uppercase; letter-spacing:.05em; margin-top:4px; }
+    .stat-n.green { color:#16a34a; }
+    .stat-n.amber { color:#d97706; }
+    .stat-n.red   { color:#dc2626; }
+
+    /* ── Progress log ── */
+    .log-wrap { background:var(--gray50); border:1px solid var(--gray200); border-radius:var(--radius); padding:14px 16px; max-height:160px; overflow-y:auto; margin-top:14px; display:none; }
+    .log-wrap.show { display:block; }
+    .log-line { font-size:.8rem; color:var(--gray600); line-height:1.8; font-family:'SF Mono','Fira Mono',monospace; }
+    .log-line.ok   { color:#16a34a; }
+    .log-line.skip { color:#d97706; }
+    .log-line.err  { color:#dc2626; }
+    .log-line.info { color:var(--indigo); }
+
+    /* ── Job results ── */
+    .results-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+    .results-title { font-size:1rem; font-weight:800; color:var(--navy); }
+    .job-list { display:flex; flex-direction:column; gap:14px; }
+    .job-card { background:#fff; border:1.5px solid var(--gray200); border-radius:16px; overflow:hidden; transition:border-color .2s, box-shadow .2s; }
+    .job-card.ready  { border-color:#86efac; }
+    .job-card.applied{ border-color:var(--indigo); background:#f8faff; }
+    .job-card.skipped{ border-color:var(--gray200); opacity:.6; }
+    .job-card-top { padding:16px 20px; display:flex; align-items:flex-start; gap:14px; }
+    .job-logo { width:44px; height:44px; border-radius:10px; background:var(--gray100); border:1px solid var(--gray200); display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900; color:var(--indigo); flex-shrink:0; }
+    .job-info { flex:1; min-width:0; }
+    .job-title { font-size:1rem; font-weight:800; color:var(--navy); line-height:1.3; }
+    .job-company { font-size:.88rem; color:var(--gray600); margin-top:2px; }
+    .job-meta { display:flex; align-items:center; gap:10px; margin-top:7px; flex-wrap:wrap; }
+    .meta-chip { font-size:.75rem; font-weight:600; padding:2px 9px; border-radius:50px; background:var(--gray100); color:var(--gray600); }
+    .meta-chip.age { background:#fef9c3; color:#854d0e; }
+    .ats-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:50px; font-size:.8rem; font-weight:800; }
+    .ats-high  { background:var(--green-bg);   color:var(--green); }
+    .ats-mid   { background:var(--amber-bg);   color:var(--amber); }
+    .ats-low   { background:var(--red-bg);     color:var(--red); }
+    .job-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+    .job-card-body { border-top:1px solid var(--gray100); padding:14px 20px; display:none; }
+    .job-card-body.open { display:block; }
+    .resume-preview { background:var(--gray50); border:1px solid var(--gray200); border-radius:10px; padding:16px; font-size:.8rem; line-height:1.7; color:var(--gray800); max-height:260px; overflow-y:auto; }
+    .resume-preview h3 { font-size:.82rem; font-weight:800; color:var(--navy); margin-bottom:3px; }
+    .applied-banner { background:var(--green-bg); border-top:1px solid var(--green-bd); padding:10px 20px; font-size:.85rem; font-weight:700; color:var(--green); display:flex; align-items:center; gap:8px; }
+    .skip-banner { background:var(--amber-bg); border-top:1px solid #fde68a; padding:10px 20px; font-size:.85rem; font-weight:700; color:var(--amber); display:flex; align-items:center; gap:8px; }
+
+    /* ── Empty state ── */
+    .empty-state { background:#fff; border:1px solid var(--gray200); border-radius:16px; padding:64px 24px; text-align:center; }
+    .empty-ico { font-size:3rem; margin-bottom:16px; }
+    .empty-title { font-size:1.1rem; font-weight:800; color:var(--navy); margin-bottom:8px; }
+    .empty-sub { font-size:.9rem; color:var(--gray600); line-height:1.6; }
+
+    /* ── Toast ── */
+    #toast { position:fixed; bottom:28px; right:28px; background:#1e293b; color:#fff; padding:12px 20px; border-radius:12px; font-size:.88rem; font-weight:600; z-index:999; opacity:0; transform:translateY(10px); transition:all .25s; pointer-events:none; max-width:320px; }
+    #toast.show { opacity:1; transform:translateY(0); }
+
+    /* ── Resume modal ── */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,.65); z-index:300; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.open { display:flex; }
+    .modal-box { background:#fff; border-radius:20px; padding:28px; max-width:720px; width:100%; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.22); }
+    .modal-hdr { display:flex; align-items:flex-start; gap:12px; margin-bottom:16px; }
+    .modal-title { font-size:1.15rem; font-weight:800; color:var(--navy); flex:1; }
+    .modal-close { background:none; border:none; color:var(--gray400); cursor:pointer; font-size:1.3rem; padding:2px 8px; border-radius:6px; }
+    .modal-close:hover { color:var(--red); background:var(--red-bg); }
+    .modal-body { overflow-y:auto; flex:1; }
+    .modal-footer { border-top:1px solid var(--gray200); padding-top:16px; margin-top:16px; display:flex; gap:10px; justify-content:flex-end; }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <a href="/" class="logo">Apply<span>Stack</span></a>
+  <div class="nav-right">
+    <a href="/app.html"      class="nav-link">Build Resume</a>
+    <a href="/tracker.html"  class="nav-link">Tracker</a>
+    <a href="/autoapply.html" class="nav-link active">Auto-Apply</a>
+    <a href="/interview.html" class="nav-link">Interview</a>
+    <a href="/account.html"  class="nav-link" id="navUser">Account</a>
+    <a href="/app.html" class="btn-nav">Build Resume →</a>
+  </div>
+</nav>
+
+<main>
+  <!-- Header -->
+  <div class="page-hdr">
+    <div class="page-title">
+      Auto-Apply <span class="badge">Beta</span>
+    </div>
+    <p class="page-sub">ApplyStack searches job boards, tailors your resume for each role, scores the match, and applies — automatically. You set the rules; it does the work.</p>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-box"><div class="stat-n" id="statFound">—</div><div class="stat-l">Jobs Found</div></div>
+    <div class="stat-box"><div class="stat-n green" id="statApplied">—</div><div class="stat-l">Applied</div></div>
+    <div class="stat-box"><div class="stat-n amber" id="statSkipped">—</div><div class="stat-l">Skipped</div></div>
+    <div class="stat-box"><div class="stat-n red"   id="statDupe">—</div><div class="stat-l">Duplicates</div></div>
+  </div>
+
+  <div class="layout">
+    <!-- Left: criteria panel -->
+    <div>
+      <div class="card">
+        <div class="card-title">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          Search Criteria
+        </div>
+
+        <div class="form-group">
+          <label>Job Title / Keywords</label>
+          <input type="text" id="keywords" placeholder="e.g. Business Analyst, Data Analyst" />
+        </div>
+
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="location" placeholder="e.g. Toronto, ON · Remote · Canada" />
+        </div>
+
+        <div class="form-group row2">
+          <div>
+            <label>Job Boards</label>
+            <select id="source">
+              <option value="all">All Boards</option>
+              <option value="indeed">Indeed</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="canada">Job Bank (Canada)</option>
+            </select>
+          </div>
+          <div>
+            <label>Max Days Old</label>
+            <select id="maxDays">
+              <option value="1">Today only</option>
+              <option value="3" selected>Last 3 days</option>
+              <option value="7">Last 7 days</option>
+              <option value="14">Last 14 days</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Min ATS Score to Apply <span style="color:var(--indigo);font-weight:900" id="atsThreshLabel">65</span></label>
+          <div class="slider-wrap">
+            <input type="range" id="atsThresh" min="40" max="90" value="65" step="5"
+              oninput="document.getElementById('atsThreshLabel').textContent=this.value" />
+            <span class="slider-val" id="atsThreshEnd">65</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Max Applications This Run</label>
+          <select id="maxApps">
+            <option value="5">5 jobs</option>
+            <option value="10" selected>10 jobs</option>
+            <option value="20">20 jobs</option>
+            <option value="50">50 jobs</option>
+          </select>
+        </div>
+
+        <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="runStatus" class="status-pill pill-idle">Idle</span>
+          <span style="font-size:.8rem;color:var(--gray600)" id="runTime"></span>
+        </div>
+
+        <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-primary" id="btnSearch" onclick="startSearch()">
+            🔍 Find &amp; Score Jobs
+          </button>
+          <button class="btn btn-apply-all" id="btnApplyAll" onclick="applyAll()" disabled>
+            ⚡ Apply to All Qualified Jobs
+          </button>
+        </div>
+
+        <!-- Progress log -->
+        <div class="log-wrap" id="logWrap">
+          <div id="logLines"></div>
+        </div>
+      </div>
+
+      <!-- Extension status -->
+      <div class="card" style="margin-top:16px;" id="extCard">
+        <div class="card-title">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+          Chrome Extension
+        </div>
+        <div id="extStatus" style="font-size:.88rem; color:var(--gray600); line-height:1.6;">
+          Checking for extension…
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: results -->
+    <div>
+      <div class="results-hdr">
+        <div class="results-title" id="resultsTitle">Results will appear here after you search.</div>
+        <div style="display:flex;gap:8px;" id="filterBtns" style="display:none">
+          <button class="btn btn-ghost btn-sm" onclick="filterJobs('all')" id="f-all">All</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterJobs('ready')" id="f-ready">Ready</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterJobs('applied')" id="f-applied">Applied</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterJobs('skipped')" id="f-skipped">Skipped</button>
+        </div>
+      </div>
+
+      <div id="jobList">
+        <div class="empty-state">
+          <div class="empty-ico">🎯</div>
+          <div class="empty-title">No jobs searched yet</div>
+          <div class="empty-sub">Set your criteria on the left and click <strong>Find &amp; Score Jobs</strong>.<br>ApplyStack will search job boards, score each match, and build tailored resumes — ready to apply with one click.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Resume preview modal -->
+<div class="modal-overlay" id="resumeModal">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <div class="modal-title" id="resumeModalTitle">Tailored Resume</div>
+      <button class="modal-close" onclick="closeResumeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="resumeModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeResumeModal()">Close</button>
+      <button class="btn btn-green btn-sm" id="resumeModalApplyBtn">Apply with this resume →</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────
+const BACKEND = 'https://tailorcv-onb9.onrender.com';
+let token = localStorage.getItem('token') || '';
+let jobs = [];        // all fetched jobs
+let activeFilter = 'all';
+let currentModalJob = null;
+
+// ── Auth guard ────────────────────────────────────────────────
+(async () => {
+  if (!token) { window.location.href = '/auth.html?redirect=autoapply.html'; return; }
+  try {
+    const r = await fetch(`${BACKEND}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) { window.location.href = '/auth.html?redirect=autoapply.html'; return; }
+    const { user } = await r.json();
+    document.getElementById('navUser').textContent = user.email.split('@')[0];
+  } catch {}
+  checkExtension();
+})();
+
+// ── Slider sync ───────────────────────────────────────────────
+document.getElementById('atsThresh').addEventListener('input', e => {
+  document.getElementById('atsThreshLabel').textContent = e.target.value;
+  document.getElementById('atsThreshEnd').textContent   = e.target.value;
+});
+
+// ── Extension detection ───────────────────────────────────────
+function checkExtension() {
+  const el = document.getElementById('extStatus');
+  if (typeof chrome !== 'undefined' && chrome.runtime) {
+    // Try to ping the extension
+    try {
+      chrome.runtime.sendMessage('applystack-extension-id', { type: 'ping' }, resp => {
+        if (chrome.runtime.lastError || !resp) {
+          el.innerHTML = `<span style="color:#d97706">⚠️ Extension not detected.</span> Install the <a href="#" style="color:var(--indigo)">ApplyStack Chrome Extension</a> for fully automated form submission. Without it, Apply buttons will open the job page for you to submit manually.`;
+        } else {
+          el.innerHTML = `<span style="color:#16a34a">✅ Extension connected.</span> Auto-form submission is enabled.`;
+        }
+      });
+    } catch {
+      el.innerHTML = `<span style="color:#d97706">⚠️ Extension not detected.</span> Without it, Apply opens the job page so you can submit manually.`;
+    }
+  } else {
+    el.innerHTML = `<span style="color:#d97706">⚠️ Not in Chrome or extension not installed.</span> Auto-form submission requires the ApplyStack Chrome Extension.`;
+  }
+}
+
+// ── Log helpers ───────────────────────────────────────────────
+function log(msg, type='') {
+  const wrap = document.getElementById('logWrap');
+  const lines = document.getElementById('logLines');
+  wrap.classList.add('show');
+  const line = document.createElement('div');
+  line.className = `log-line ${type}`;
+  const ts = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  line.textContent = `[${ts}] ${msg}`;
+  lines.appendChild(line);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('logLines').innerHTML = '';
+  document.getElementById('logWrap').classList.remove('show');
+}
+
+function setStatus(state, label) {
+  const el = document.getElementById('runStatus');
+  el.className = `status-pill pill-${state}`;
+  el.innerHTML = state === 'running'
+    ? `<span class="dot-pulse"></span> ${label}`
+    : label;
+}
+
+function toast(msg, dur=3200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function updateStats() {
+  const found   = jobs.length;
+  const applied = jobs.filter(j => j.state === 'applied').length;
+  const skipped = jobs.filter(j => j.state === 'skipped').length;
+  const dupe    = jobs.filter(j => j.state === 'duplicate').length;
+  document.getElementById('statFound').textContent   = found   || '0';
+  document.getElementById('statApplied').textContent = applied || '0';
+  document.getElementById('statSkipped').textContent = skipped || '0';
+  document.getElementById('statDupe').textContent    = dupe    || '0';
+}
+
+// ── Main search flow ──────────────────────────────────────────
+async function startSearch() {
+  const keywords = document.getElementById('keywords').value.trim();
+  const location = document.getElementById('location').value.trim();
+  if (!keywords) { toast('Please enter job keywords'); return; }
+
+  jobs = [];
+  clearLog();
+  renderJobs();
+  setStatus('running', 'Searching…');
+  document.getElementById('btnSearch').disabled = true;
+  document.getElementById('btnApplyAll').disabled = true;
+  document.getElementById('filterBtns').style.display = 'none';
+
+  const atsThresh = parseInt(document.getElementById('atsThresh').value);
+  const maxDays   = parseInt(document.getElementById('maxDays').value);
+  const maxApps   = parseInt(document.getElementById('maxApps').value);
+  const source    = document.getElementById('source').value;
+  const t0        = Date.now();
+
+  log(`Searching for "${keywords}" in "${location || 'any location'}"…`, 'info');
+
+  try {
+    // 1. Fetch candidate profile
+    log('Loading your candidate profile…', 'info');
+    const profileRes = await fetch(`${BACKEND}/api/career`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const profileData = profileRes.ok ? await profileRes.json() : {};
+    const profile = profileData.vault || null;
+    if (!profile) log('⚠ No Career Vault found — resumes will use your uploaded profile', 'skip');
+
+    // 2. Fetch already-applied jobs (dedup)
+    log('Checking your applied jobs history (dedup)…', 'info');
+    const trackerRes = await fetch(`${BACKEND}/api/tracker`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const trackerData = trackerRes.ok ? await trackerRes.json() : { entries: [] };
+    const appliedSet = new Set(
+      (trackerData.entries || []).map(e => `${e.company.toLowerCase()}|${e.role.toLowerCase()}`)
+    );
+
+    // 3. Search jobs
+    log(`Searching ${source === 'all' ? 'all job boards' : source}…`, 'info');
+    const searchRes = await fetch(`${BACKEND}/api/jobs-search`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: keywords, location, source, maxResults: maxApps * 3 })
+    });
+    if (!searchRes.ok) throw new Error('Job search failed — check your plan or try again.');
+    const searchData = await searchRes.json();
+    const rawJobs = (searchData.jobs || searchData.results || []).slice(0, maxApps * 3);
+
+    log(`Found ${rawJobs.length} raw job listings`, 'info');
+
+    // 4. Filter by age
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - maxDays);
+
+    let processedCount = 0;
+    for (const rj of rawJobs) {
+      if (processedCount >= maxApps * 2) break;
+
+      const dkey = `${(rj.company || '').toLowerCase()}|${(rj.title || '').toLowerCase()}`;
+      if (appliedSet.has(dkey)) {
+        jobs.push({ ...rj, state: 'duplicate', reason: 'Already applied' });
+        log(`SKIP (duplicate): ${rj.company} — ${rj.title}`, 'skip');
+        renderJobs();
+        updateStats();
+        continue;
+      }
+
+      // Age check
+      if (rj.posted_at) {
+        const posted = new Date(rj.posted_at);
+        if (posted < cutoff) {
+          jobs.push({ ...rj, state: 'skipped', reason: `Posted ${Math.round((Date.now()-posted)/86400000)} days ago` });
+          log(`SKIP (too old): ${rj.company} — ${rj.title}`, 'skip');
+          renderJobs();
+          updateStats();
+          continue;
+        }
+      }
+
+      // 5. Score + tailor resume
+      setStatus('running', `Scoring: ${rj.company}…`);
+      log(`Scoring ATS: ${rj.company} — ${rj.title}…`, 'info');
+
+      let atsScore = null;
+      let resumeHtml = null;
+
+      try {
+        const scoreRes = await fetch(`${BACKEND}/api/muse/ats-score`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+                     'X-Muse-Key': localStorage.getItem('museKey') || '' },
+          body: JSON.stringify({ jd: rj.description || rj.jd || '', resume_text: profile ? JSON.stringify(profile) : '' })
+        });
+        if (scoreRes.ok) {
+          const sd = await scoreRes.json();
+          atsScore = sd.score;
+        }
+      } catch {}
+
+      if (atsScore !== null && atsScore < atsThresh) {
+        jobs.push({ ...rj, state: 'skipped', reason: `ATS score ${atsScore} < threshold ${atsThresh}`, atsScore });
+        log(`SKIP (ATS ${atsScore}): ${rj.company} — ${rj.title}`, 'skip');
+        renderJobs();
+        updateStats();
+        processedCount++;
+        continue;
+      }
+
+      // 6. Build tailored resume
+      setStatus('running', `Building resume: ${rj.company}…`);
+      log(`Building tailored resume: ${rj.company} — ${rj.title}…`, 'info');
+      try {
+        const buildRes = await fetch(`${BACKEND}/api/muse/build-resume`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+                     'X-Muse-Key': localStorage.getItem('museKey') || '' },
+          body: JSON.stringify({ jd: rj.description || rj.jd || '', company: rj.company, role: rj.title })
+        });
+        if (buildRes.ok) {
+          const bd = await buildRes.json();
+          resumeHtml = bd.resume_html;
+          if (!atsScore && bd.ats_score) atsScore = bd.ats_score;
+        }
+      } catch {}
+
+      jobs.push({ ...rj, state: 'ready', atsScore, resumeHtml });
+      log(`✓ Ready (ATS ${atsScore ?? '?'}): ${rj.company} — ${rj.title}`, 'ok');
+      renderJobs();
+      updateStats();
+      processedCount++;
+    }
+
+    const readyCount = jobs.filter(j => j.state === 'ready').length;
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+    document.getElementById('runTime').textContent = `${elapsed}s`;
+    setStatus('done', `Done — ${readyCount} ready to apply`);
+    log(`\n✅ Search complete. ${readyCount} jobs ready, ${jobs.filter(j=>j.state==='skipped').length} skipped, ${jobs.filter(j=>j.state==='duplicate').length} duplicates.`, 'ok');
+    document.getElementById('filterBtns').style.display = 'flex';
+    document.getElementById('resultsTitle').textContent = `${jobs.length} jobs found`;
+    if (readyCount > 0) {
+      document.getElementById('btnApplyAll').disabled = false;
+      document.getElementById('btnApplyAll').textContent = `⚡ Apply to All ${readyCount} Qualified Jobs`;
+    }
+    toast(`${readyCount} jobs ready to apply!`);
+  } catch (err) {
+    setStatus('error', 'Error');
+    log(`ERROR: ${err.message}`, 'err');
+    toast('Something went wrong. Check the log for details.');
+  } finally {
+    document.getElementById('btnSearch').disabled = false;
+  }
+}
+
+// ── Apply all ─────────────────────────────────────────────────
+async function applyAll() {
+  const ready = jobs.filter(j => j.state === 'ready');
+  if (!ready.length) { toast('No ready jobs to apply to'); return; }
+  document.getElementById('btnApplyAll').disabled = true;
+  setStatus('running', `Applying to ${ready.length} jobs…`);
+  log(`\n🚀 Starting auto-apply for ${ready.length} jobs…`, 'info');
+  for (const job of ready) {
+    await applyToJob(job, true);
+  }
+  setStatus('done', 'All done');
+  log('✅ Auto-apply complete.', 'ok');
+  toast('Auto-apply complete!');
+}
+
+// ── Apply single job ──────────────────────────────────────────
+async function applyToJob(job, silent=false) {
+  job.state = 'applying';
+  renderJobs();
+  log(`Applying: ${job.company} — ${job.title}…`, 'info');
+
+  // Try extension first
+  const extApplied = await tryExtensionApply(job);
+
+  if (!extApplied) {
+    // Fallback: open job URL for manual apply
+    if (job.url || job.job_url) {
+      window.open(job.url || job.job_url, '_blank');
+    }
+  }
+
+  // Log to tracker regardless
+  try {
+    await fetch(`${BACKEND}/api/tracker`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        company: job.company,
+        role: job.title,
+        jobUrl: job.url || job.job_url || '',
+        jd: job.description || job.jd || '',
+        atsScore: job.atsScore,
+        resumeFileData: job.resumeHtml || null,
+        resumeFileName: job.resumeHtml ? 'autoapply-resume.html' : null,
+        applicationMethod: extApplied ? 'Auto-Apply' : 'Auto-Apply (Manual Submit)',
+        notes: extApplied ? 'Applied automatically via ApplyStack Auto-Apply' : 'Opened job page — manual form submit',
+        status: 'Applied',
+        date: new Date().toISOString().slice(0,10),
+      })
+    });
+    log(`✓ Logged to tracker: ${job.company}`, 'ok');
+  } catch { log(`⚠ Tracker log failed for ${job.company}`, 'skip'); }
+
+  job.state = 'applied';
+  job.appliedAt = new Date().toLocaleTimeString();
+  renderJobs();
+  updateStats();
+  if (!silent) toast(`Applied to ${job.company}!`);
+}
+
+// ── Extension bridge ──────────────────────────────────────────
+function tryExtensionApply(job) {
+  return new Promise(resolve => {
+    if (typeof chrome === 'undefined' || !chrome.runtime) { resolve(false); return; }
+    try {
+      chrome.runtime.sendMessage('applystack-extension-id', {
+        type: 'AUTO_APPLY',
+        job: {
+          url:      job.url || job.job_url,
+          company:  job.company,
+          role:     job.title,
+          resumeHtml: job.resumeHtml,
+        }
+      }, resp => {
+        if (chrome.runtime.lastError) { resolve(false); return; }
+        resolve(resp && resp.ok);
+      });
+    } catch { resolve(false); }
+  });
+}
+
+// ── Filter ────────────────────────────────────────────────────
+function filterJobs(f) {
+  activeFilter = f;
+  ['all','ready','applied','skipped'].forEach(id => {
+    document.getElementById(`f-${id}`).style.background = id === f ? 'var(--indigo)' : '';
+    document.getElementById(`f-${id}`).style.color      = id === f ? '#fff'          : '';
+  });
+  renderJobs();
+}
+
+// ── Render jobs ───────────────────────────────────────────────
+function renderJobs() {
+  const list = document.getElementById('jobList');
+  const visible = activeFilter === 'all' ? jobs : jobs.filter(j => {
+    if (activeFilter === 'ready')   return j.state === 'ready' || j.state === 'applying';
+    if (activeFilter === 'applied') return j.state === 'applied';
+    if (activeFilter === 'skipped') return j.state === 'skipped' || j.state === 'duplicate';
+    return true;
+  });
+
+  if (!visible.length && !jobs.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-ico">🎯</div><div class="empty-title">No jobs searched yet</div><div class="empty-sub">Set your criteria and click <strong>Find &amp; Score Jobs</strong>.</div></div>`;
+    return;
+  }
+  if (!visible.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-ico">🔍</div><div class="empty-title">No jobs in this category</div><div class="empty-sub">Try a different filter.</div></div>`;
+    return;
+  }
+
+  list.innerHTML = visible.map((job, i) => jobCardHTML(job, i)).join('');
+}
+
+function jobCardHTML(job, i) {
+  const atsScore = job.atsScore;
+  const atsClass = atsScore >= 75 ? 'ats-high' : atsScore >= 60 ? 'ats-mid' : 'ats-low';
+  const atsLabel = atsScore != null ? `${atsScore}% ATS` : 'Scoring…';
+
+  const stateClass = {
+    ready:     'ready',
+    applied:   'applied',
+    skipped:   'skipped',
+    duplicate: 'skipped',
+    applying:  'ready',
+  }[job.state] || '';
+
+  const initials = (job.company || '?').slice(0,2).toUpperCase();
+  const daysAgo  = job.posted_at
+    ? Math.round((Date.now() - new Date(job.posted_at)) / 86400000) + 'd ago'
+    : job.date_posted || '';
+
+  let actions = '';
+  if (job.state === 'ready' || job.state === 'applying') {
+    actions = `
+      ${job.resumeHtml ? `<button class="btn btn-ghost btn-sm" onclick="showResume(${i})">📄 Resume</button>` : ''}
+      <button class="btn btn-green btn-sm" onclick="applyToJobByIdx(${i})" ${job.state==='applying'?'disabled':''}>
+        ${job.state === 'applying' ? '⏳ Applying…' : '⚡ Apply'}
+      </button>`;
+  } else if (job.state === 'applied') {
+    actions = `<span class="status-pill pill-done">✓ Applied ${job.appliedAt||''}</span>`;
+  } else {
+    actions = `<span class="status-pill pill-idle">${job.reason || 'Skipped'}</span>`;
+  }
+
+  const banner = job.state === 'applied'
+    ? `<div class="applied-banner">✅ Applied ${job.appliedAt ? 'at ' + job.appliedAt : ''} · Logged to tracker</div>`
+    : job.state === 'skipped' || job.state === 'duplicate'
+    ? `<div class="skip-banner">⏭ Skipped: ${job.reason || ''}</div>`
+    : '';
+
+  return `
+  <div class="job-card ${stateClass}" id="jcard-${i}">
+    <div class="job-card-top">
+      <div class="job-logo">${initials}</div>
+      <div class="job-info">
+        <div class="job-title">${esc(job.title || job.role || 'Unknown Role')}</div>
+        <div class="job-company">${esc(job.company || '')} ${job.location ? '· ' + esc(job.location) : ''}</div>
+        <div class="job-meta">
+          ${atsScore != null ? `<span class="ats-badge ${atsClass}">${atsLabel}</span>` : ''}
+          ${daysAgo ? `<span class="meta-chip age">📅 ${daysAgo}</span>` : ''}
+          ${job.source ? `<span class="meta-chip">${job.source}</span>` : ''}
+        </div>
+      </div>
+      <div class="job-actions">${actions}</div>
+    </div>
+    ${banner}
+  </div>`;
+}
+
+function applyToJobByIdx(i) {
+  const allVisible = activeFilter === 'all' ? jobs : jobs.filter(j => j.state === 'ready' || j.state === 'applying');
+  applyToJob(jobs[i] || allVisible[i]);
+}
+
+// ── Resume modal ──────────────────────────────────────────────
+function showResume(idx) {
+  const job = jobs[idx];
+  if (!job || !job.resumeHtml) return;
+  currentModalJob = job;
+  document.getElementById('resumeModalTitle').textContent = `${job.company} — ${job.title}`;
+  document.getElementById('resumeModalBody').innerHTML = `<div class="resume-preview">${job.resumeHtml}</div>`;
+  document.getElementById('resumeModalApplyBtn').onclick = () => { closeResumeModal(); applyToJob(job); };
+  document.getElementById('resumeModal').classList.add('open');
+}
+
+function closeResumeModal() {
+  document.getElementById('resumeModal').classList.remove('open');
+  currentModalJob = null;
+}
+document.getElementById('resumeModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeResumeModal(); });
+
+// ── Helpers ───────────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>

@@ -314,6 +314,8 @@ function requireAuth(req, res, next) {
 }
 
 // ── Muse API key middleware ────────────────────────────────────
+// Muse passes  X-Muse-Key: <key>  on every request.
+// We look it up, attach req.user, and update last_used.
 async function requireMuseAuth(req, res, next) {
   const key = req.headers['x-muse-key'] || '';
   if (!key) return res.status(401).json({ error: 'Missing X-Muse-Key header' });
@@ -327,6 +329,7 @@ async function requireMuseAuth(req, res, next) {
     if (!r.rows.length) return res.status(401).json({ error: 'Invalid Muse API key' });
     const row = r.rows[0];
     req.user = row;
+    // async last_used update — don't block the request
     pool.query('UPDATE muse_api_keys SET last_used = NOW() WHERE api_key = $1', [key]).catch(() => {});
     next();
   } catch (e) {
@@ -3070,12 +3073,184 @@ app.delete('/api/tracker/:id', requireAuth, async (req, res) => {
 });
 
 // ══════════════════════════════════════════════════════════════
-//  MUSE AI CONNECTOR
+//  AUTO-APPLY ORCHESTRATION ENDPOINT
+//  Called by autoapply.html to run a full search→score→tailor
+//  pipeline server-side. Returns a queue of job objects with
+//  ats_score and resume_html pre-built, ready to apply.
 // ══════════════════════════════════════════════════════════════
 
+// POST /api/autoapply/run
+// Body: { keywords, location, source, maxDays, atsThresh, maxApps }
+// Returns: { jobs: [ { ...jobFields, state, atsScore, resumeHtml, reason } ] }
+app.post('/api/autoapply/run', requireAuth, aiLimiter, async (req, res) => {
+  try {
+    const {
+      keywords, location,
+      source    = 'all',
+      maxDays   = 3,
+      atsThresh = 65,
+      maxApps   = 10,
+    } = req.body || {};
+
+    if (!keywords) return res.status(400).json({ error: 'keywords is required' });
+    if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+
+    const userId = req.user.id;
+
+    // 1. Career vault
+    const profileRow = await pool.query('SELECT career_vault FROM users WHERE id = $1', [userId]);
+    const vault = profileRow.rows[0]?.career_vault || null;
+
+    // 2. Already-applied dedup set
+    const trackerRows = await pool.query(
+      'SELECT company, role FROM job_applications WHERE user_id = $1', [userId]
+    );
+    const appliedSet = new Set(
+      trackerRows.rows.map(r => `${r.company.toLowerCase()}|${r.role.toLowerCase()}`)
+    );
+
+    // 3. Job search — reuse existing jobs-search endpoint logic
+    // Build a minimal search request and call the existing handler inline
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - Math.min(maxDays, 30));
+
+    // Fetch jobs via internal call to /api/jobs-search
+    const searchBody = { query: keywords, location, source, maxResults: maxApps * 4 };
+    const searchReq = { body: searchBody, user: req.user, headers: req.headers };
+
+    // We call the Government of Canada / job search APIs directly here
+    // using a simplified fetch to our own endpoint
+    const selfSearch = await fetch(`${APP_URL}/api/jobs-search`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${req.headers.authorization?.slice(7) || ''}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(searchBody),
+    });
+    const searchData = selfSearch.ok ? await selfSearch.json() : { jobs: [] };
+    const rawJobs = (searchData.jobs || searchData.results || []).slice(0, maxApps * 3);
+
+    const output = [];
+    let processedApply = 0;
+
+    for (const rj of rawJobs) {
+      if (processedApply >= maxApps) break;
+
+      const dkey = `${(rj.company || '').toLowerCase()}|${(rj.title || '').toLowerCase()}`;
+
+      // Duplicate check
+      if (appliedSet.has(dkey)) {
+        output.push({ ...rj, state: 'duplicate', reason: 'Already applied', atsScore: null, resumeHtml: null });
+        continue;
+      }
+
+      // Age check
+      if (rj.posted_at) {
+        const posted = new Date(rj.posted_at);
+        if (posted < cutoffDate) {
+          const daysOld = Math.round((Date.now() - posted) / 86400000);
+          output.push({ ...rj, state: 'skipped', reason: `Posted ${daysOld} days ago`, atsScore: null, resumeHtml: null });
+          continue;
+        }
+      }
+
+      // ATS score
+      let atsScore = null;
+      const jdText = rj.description || rj.jd || '';
+      const profileText = vault ? JSON.stringify(vault) : '';
+
+      if (jdText && profileText) {
+        try {
+          const scoreAi = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-haiku-20240307', max_tokens: 256,
+              system: 'ATS scoring engine. Return only JSON: {"score":<0-100>}',
+              messages: [{ role: 'user', content: `JD:\n${jdText.slice(0,2000)}\nRESUME:\n${profileText.slice(0,2000)}` }],
+            }),
+          });
+          const sd = await scoreAi.json();
+          const raw = sd.content?.[0]?.text || '{}';
+          try { atsScore = JSON.parse(raw).score; } catch {}
+        } catch {}
+      }
+
+      if (atsScore !== null && atsScore < atsThresh) {
+        output.push({ ...rj, state: 'skipped', reason: `ATS score ${atsScore} < ${atsThresh}`, atsScore, resumeHtml: null });
+        processedApply++;
+        continue;
+      }
+
+      // Build resume
+      let resumeHtml = null;
+      if (vault && jdText) {
+        try {
+          const buildAi = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({
+              model: 'claude-haiku-20240307', max_tokens: 1500,
+              system: 'Resume engine. Return a tailored resume as an HTML fragment starting with <div class="resume">. After the HTML output SCORE:<0-100>.',
+              messages: [{ role: 'user', content: `VAULT:\n${JSON.stringify(vault).slice(0,3000)}\nJOB (${rj.company}—${rj.title}):\n${jdText.slice(0,2000)}` }],
+            }),
+          });
+          const bd = await buildAi.json();
+          const full = bd.content?.[0]?.text || '';
+          const sm = full.match(/SCORE:(\d+)/);
+          if (sm && !atsScore) atsScore = parseInt(sm[1], 10);
+          resumeHtml = full.replace(/\nSCORE:\d+.*$/s, '').trim();
+          // Final ATS recheck after build
+          if (atsScore !== null && atsScore < atsThresh) {
+            output.push({ ...rj, state: 'skipped', reason: `ATS score ${atsScore} < ${atsThresh}`, atsScore, resumeHtml: null });
+            processedApply++;
+            continue;
+          }
+        } catch {}
+      }
+
+      output.push({ ...rj, state: 'ready', atsScore, resumeHtml });
+      processedApply++;
+    }
+
+    // Update tailoring count
+    const tailored = output.filter(j => j.resumeHtml).length;
+    if (tailored > 0) {
+      pool.query('UPDATE users SET tailoring_count = tailoring_count + $1 WHERE id = $2', [tailored, userId]).catch(() => {});
+    }
+
+    res.json({
+      jobs:    output,
+      summary: {
+        total:    output.length,
+        ready:    output.filter(j => j.state === 'ready').length,
+        skipped:  output.filter(j => j.state === 'skipped').length,
+        duplicate:output.filter(j => j.state === 'duplicate').length,
+      },
+    });
+  } catch (e) {
+    console.error('POST /api/autoapply/run error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ══════════════════════════════════════════════════════════════
+//  MUSE AI CONNECTOR
+//  Endpoints called by Meta's Muse agent to perform autonomous
+//  job-search, resume-build, and application-logging tasks.
+//
+//  Auth:  Every Muse request carries  X-Muse-Key: <key>
+//         Users generate their key at  GET/POST /api/muse/key
+//         (requires normal JWT auth).
+// ══════════════════════════════════════════════════════════════
+
+// ── Key management (user-facing, JWT auth) ─────────────────────
+
+// POST /api/muse/key — generate or rotate a Muse API key
 app.post('/api/muse/key', requireAuth, async (req, res) => {
   try {
-    const newKey = 'muse_' + require('crypto').randomBytes(24).toString('hex');
+    const newKey = 'muse_' + crypto.randomBytes(24).toString('hex');
     await pool.query(
       `INSERT INTO muse_api_keys (user_id, api_key)
        VALUES ($1, $2)
@@ -3083,9 +3258,13 @@ app.post('/api/muse/key', requireAuth, async (req, res) => {
       [req.user.id, newKey]
     );
     res.json({ api_key: newKey });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    console.error('POST /api/muse/key error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// GET /api/muse/key — view current key (masked) + last_used
 app.get('/api/muse/key', requireAuth, async (req, res) => {
   try {
     const r = await pool.query(
@@ -3093,97 +3272,218 @@ app.get('/api/muse/key', requireAuth, async (req, res) => {
       [req.user.id]
     );
     if (!r.rows.length) return res.json({ api_key: null });
-    res.json(r.rows[0]);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    const row = r.rows[0];
+    // Return full key so the user can copy it once; they can rotate anytime
+    res.json({ api_key: row.api_key, created_at: row.created_at, last_used: row.last_used });
+  } catch (e) {
+    console.error('GET /api/muse/key error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// ── Muse connector endpoints (X-Muse-Key auth) ─────────────────
+
+// GET /api/muse/candidate-profile
+// Returns the user's Career Vault (master profile) so Muse can
+// build a targeted resume without asking the user to paste it again.
 app.get('/api/muse/candidate-profile', requireMuseAuth, async (req, res) => {
   try {
-    const uid = req.user.user_id || req.user.id;
-    const r = await pool.query('SELECT career_vault, email FROM users WHERE id = $1', [uid]);
+    const r = await pool.query('SELECT career_vault, email FROM users WHERE id = $1', [req.user.user_id || req.user.id]);
     const user = r.rows[0];
-    if (!user || !user.career_vault)
-      return res.status(404).json({ error: 'No candidate profile found. Complete your Career Vault in ApplyStack first.' });
+    if (!user || !user.career_vault) {
+      return res.status(404).json({
+        error: 'No candidate profile found. Ask the user to complete their Career Vault in ApplyStack first.',
+      });
+    }
     res.json({ profile: user.career_vault, email: user.email });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    console.error('GET /api/muse/candidate-profile error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// POST /api/muse/ats-score
+// Body: { jd: string, resume_text: string }
+// Returns: { score: number, matched: string[], missing: string[], verdict: string }
 app.post('/api/muse/ats-score', requireMuseAuth, async (req, res) => {
   try {
     const { jd, resume_text } = req.body || {};
     if (!jd || !resume_text) return res.status(400).json({ error: 'jd and resume_text are required' });
     if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+
+    const systemPrompt = `You are an ATS (Applicant Tracking System) scoring engine.
+Given a job description and resume text, return ONLY valid JSON in this exact shape:
+{
+  "score": <integer 0-100>,
+  "matched": [<keywords found in both JD and resume>],
+  "missing": [<important JD keywords absent from resume>],
+  "verdict": "<one sentence summary>"
+}
+No markdown, no extra text — raw JSON only.`;
+
+    const userMsg = `JOB DESCRIPTION:\n${jd.slice(0, 4000)}\n\nRESUME:\n${resume_text.slice(0, 4000)}`;
+
     const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: {
+        'x-api-key': CLAUDE_KEY,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
       body: JSON.stringify({
-        model: 'claude-haiku-20240307', max_tokens: 512,
-        system: 'You are an ATS scoring engine. Return ONLY valid JSON: {"score":<0-100>,"matched":[...],"missing":[...],"verdict":"..."}',
-        messages: [{ role: 'user', content: `JOB DESCRIPTION:\n${jd.slice(0,4000)}\n\nRESUME:\n${resume_text.slice(0,4000)}` }],
+        model: 'claude-haiku-20240307',
+        max_tokens: 512,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }],
       }),
     });
-    const data = await aiRes.json();
-    const raw = data.content?.[0]?.text || '{}';
-    let parsed; try { parsed = JSON.parse(raw); } catch { parsed = { score: 0, matched: [], missing: [], verdict: raw }; }
+    const aiData = await aiRes.json();
+    const raw = aiData.content?.[0]?.text || '{}';
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { parsed = { score: 0, matched: [], missing: [], verdict: raw }; }
     res.json(parsed);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    console.error('POST /api/muse/ats-score error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// POST /api/muse/build-resume
+// Body: { jd: string, company?: string, role?: string }
+// Uses the user's Career Vault to tailor a resume; returns HTML string + ATS score.
 app.post('/api/muse/build-resume', requireMuseAuth, async (req, res) => {
   try {
     const { jd, company, role } = req.body || {};
-    if (!jd) return res.status(400).json({ error: 'jd is required' });
+    if (!jd) return res.status(400).json({ error: 'jd (job description) is required' });
     if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
-    const uid = req.user.user_id || req.user.id;
-    const r = await pool.query('SELECT career_vault FROM users WHERE id = $1', [uid]);
+
+    // 1. Fetch candidate profile
+    const userId = req.user.user_id || req.user.id;
+    const r = await pool.query('SELECT career_vault FROM users WHERE id = $1', [userId]);
     const vault = r.rows[0]?.career_vault;
-    if (!vault) return res.status(404).json({ error: 'No Career Vault found.' });
+    if (!vault) {
+      return res.status(404).json({
+        error: 'No Career Vault found. The user must complete their profile in ApplyStack first.',
+      });
+    }
+
+    // 2. Build resume via Claude
+    const systemPrompt = `You are ApplyStack's resume tailoring engine.
+Given a candidate's Career Vault and a job description, produce a tailored, ATS-optimised resume in clean HTML.
+Rules:
+- Use only information from the Career Vault — never invent facts.
+- Rewrite bullet points to mirror the JD's language and keywords.
+- Keep to one page worth of content (≈ 600–700 words).
+- Output ONLY the resume HTML fragment (no <html>/<body> wrapper). Start with <div class="resume">.
+- After the HTML, on a new line, output SCORE:<integer 0-100> representing ATS alignment.`;
+
+    const userMsg = `CAREER VAULT:\n${JSON.stringify(vault).slice(0, 5000)}\n\nJOB DESCRIPTION (${company || 'Company'} — ${role || 'Role'}):\n${jd.slice(0, 3000)}`;
+
     const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      headers: {
+        'x-api-key': CLAUDE_KEY,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5', max_tokens: 2048,
-        system: 'You are ApplyStack resume engine. Return a tailored resume as HTML fragment starting with <div class="resume">. After the HTML, on a new line output SCORE:<0-100>.',
-        messages: [{ role: 'user', content: `CAREER VAULT:\n${JSON.stringify(vault).slice(0,5000)}\n\nJOB (${company||''}—${role||''}):\n${jd.slice(0,3000)}` }],
+        model: 'claude-sonnet-4-5',
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }],
       }),
     });
-    const data = await aiRes.json();
-    const fullText = data.content?.[0]?.text || '';
+    const aiData = await aiRes.json();
+    const fullText = aiData.content?.[0]?.text || '';
+
+    // Split HTML from SCORE line
     const scoreMatch = fullText.match(/SCORE:(\d+)/);
-    const ats_score = scoreMatch ? parseInt(scoreMatch[1], 10) : null;
-    const resume_html = fullText.replace(/\nSCORE:\d+.*$/s, '').trim();
-    pool.query('UPDATE users SET tailoring_count = tailoring_count + 1 WHERE id = $1', [uid]).catch(() => {});
-    res.json({ resume_html, ats_score, company, role });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    const atsScore = scoreMatch ? parseInt(scoreMatch[1], 10) : null;
+    const resumeHtml = fullText.replace(/\nSCORE:\d+.*$/s, '').trim();
+
+    // 3. Increment tailoring count
+    pool.query('UPDATE users SET tailoring_count = tailoring_count + 1 WHERE id = $1', [userId]).catch(() => {});
+
+    res.json({ resume_html: resumeHtml, ats_score: atsScore, company, role });
+  } catch (e) {
+    console.error('POST /api/muse/build-resume error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// GET /api/muse/applied-jobs
+// Returns list of jobs already applied to — Muse uses this to avoid duplicates.
+// Query params: ?days=<n>  (default 90 — only return jobs applied within last n days)
 app.get('/api/muse/applied-jobs', requireMuseAuth, async (req, res) => {
   try {
     const days = Math.min(parseInt(req.query.days || '90', 10), 365);
-    const uid = req.user.user_id || req.user.id;
+    const userId = req.user.user_id || req.user.id;
     const r = await pool.query(
-      `SELECT id,company,role,date,status,job_url,ats_score,created_at FROM job_applications
-        WHERE user_id=$1 AND created_at>=NOW()-($2||' days')::INTERVAL ORDER BY created_at DESC`,
-      [uid, days]
+      `SELECT id, company, role, date, status, job_url, ats_score, created_at
+         FROM job_applications
+        WHERE user_id = $1
+          AND created_at >= NOW() - ($2 || ' days')::INTERVAL
+        ORDER BY created_at DESC`,
+      [userId, days]
     );
-    res.json({ count: r.rows.length, jobs: r.rows.map(row => ({ id:row.id, company:row.company, role:row.role, date:row.date, status:row.status, job_url:row.job_url, ats_score:row.ats_score, applied_at:row.created_at })) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    res.json({
+      count: r.rows.length,
+      jobs: r.rows.map(row => ({
+        id:        row.id,
+        company:   row.company,
+        role:      row.role,
+        date:      row.date,
+        status:    row.status,
+        job_url:   row.job_url,
+        ats_score: row.ats_score,
+        applied_at: row.created_at,
+      })),
+    });
+  } catch (e) {
+    console.error('GET /api/muse/applied-jobs error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
+// POST /api/muse/log-application
+// Body: { company, role, job_url?, jd?, ats_score?, resume_html?, date?, notes? }
+// Muse calls this after successfully submitting an application.
 app.post('/api/muse/log-application', requireMuseAuth, async (req, res) => {
   try {
-    const uid = req.user.user_id || req.user.id;
+    const userId = req.user.user_id || req.user.id;
     const e = req.body || {};
     if (!e.company || !e.role) return res.status(400).json({ error: 'company and role are required' });
-    const id = 'muse_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
-    const today = new Date().toISOString().slice(0,10);
+
+    const id = 'muse_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const today = new Date().toISOString().slice(0, 10);
+
     const result = await pool.query(
-      `INSERT INTO job_applications (id,user_id,company,role,date,status,notes,application_method,job_url,ats_score,jd,resume_file_name,resume_file_data)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
-      [id,uid,e.company,e.role,e.date||today,e.status||'Applied',e.notes||'Applied via Muse AI','Muse AI',e.job_url||null,e.ats_score!=null?e.ats_score:null,e.jd||null,e.resume_html?'muse-resume.html':null,e.resume_html||null]
+      `INSERT INTO job_applications
+         (id, user_id, company, role, date, status, notes,
+          application_method, job_url, ats_score, jd,
+          resume_file_name, resume_file_data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       RETURNING *`,
+      [
+        id, userId,
+        e.company, e.role,
+        e.date || today,
+        e.status || 'Applied',
+        e.notes || 'Applied automatically via Muse AI Agent',
+        'Muse AI',
+        e.job_url || null,
+        e.ats_score != null ? e.ats_score : null,
+        e.jd || null,
+        e.resume_html ? 'muse-resume.html' : null,
+        e.resume_html || null,
+      ]
     );
+
     res.json({ ok: true, entry: dbRowToEntry(result.rows[0]) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    console.error('POST /api/muse/log-application error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // ── SPA fallback ───────────────────────────────────────────────
