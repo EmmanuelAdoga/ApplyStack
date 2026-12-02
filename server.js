@@ -3625,6 +3625,251 @@ async function sendAgentEmail(to, subject, html) {
 }
 
 // ── Agent loop ────────────────────────────────────────────────
+
+// ════════════════════════════════════════════════════════════════
+// AGENT MULTI-SOURCE JOB SEARCH HELPERS
+// ════════════════════════════════════════════════════════════════
+
+function parseRSS(xml, sourceName) {
+  const jobs = [];
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)];
+  for (const m of items) {
+    const block = m[1];
+    const get = (tag) => {
+      const r = block.match(new RegExp(`<${tag}[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]></${tag}>|<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
+      return r ? (r[1] || r[2] || '').trim() : '';
+    };
+    const rawTitle = get('title');
+    const link     = get('link') || get('guid');
+    const desc     = get('description').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 800);
+    const pub      = get('pubDate');
+    const company  = get('source') || get('author') || '';
+    if (!rawTitle || !link) continue;
+    // Strip " - Company" suffix common in Indeed/RSS titles
+    const title = rawTitle.replace(/\s*[-–|]\s*[^-–|]{3,}$/, '').trim();
+    jobs.push({ title, company, applyUrl: link, description: desc, source: sourceName,
+      postedDate: pub ? new Date(pub).toISOString() : null, location: null });
+  }
+  return jobs;
+}
+
+async function searchIndeedRSS(title, location) {
+  const q = encodeURIComponent(title);
+  const l = encodeURIComponent(location || 'Canada');
+  const url = `https://ca.indeed.com/rss?q=${q}&l=${l}&sort=date&limit=25`;
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`Indeed RSS HTTP ${r.status}`);
+  const xml = await r.text();
+  return parseRSS(xml, 'Indeed');
+}
+
+async function searchWWR(title) {
+  const url = 'https://weworkremotely.com/remote-jobs.rss';
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`WWR RSS HTTP ${r.status}`);
+  const xml = await r.text();
+  return parseRSS(xml, 'WeWorkRemotely');
+}
+
+async function searchRemoteCo(title) {
+  const url = 'https://remote.co/remote-jobs/feed/';
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`Remote.co RSS HTTP ${r.status}`);
+  const xml = await r.text();
+  return parseRSS(xml, 'Remote.co');
+}
+
+async function searchRemoteOK(title) {
+  const tag = encodeURIComponent(title.split(' ')[0].toLowerCase());
+  const r = await fetch(`https://remoteok.com/api?tag=${tag}`, {
+    headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(10000)
+  });
+  if (!r.ok) throw new Error(`RemoteOK HTTP ${r.status}`);
+  const data = await r.json();
+  return (Array.isArray(data) ? data : []).filter(j => j.position).map(j => ({
+    title: j.position, company: j.company || '',
+    location: j.location || 'Remote', applyUrl: j.url || `https://remoteok.com/remote-jobs/${j.id}`,
+    description: (j.description || j.tags?.join(', ') || '').replace(/<[^>]+>/g, '').slice(0, 800),
+    source: 'RemoteOK', postedDate: j.date ? new Date(j.date * 1000).toISOString() : null,
+  }));
+}
+
+async function searchArbeitnow(title, location) {
+  const q = encodeURIComponent(title);
+  const r = await fetch(`https://www.arbeitnow.com/api/job-board-api?search=${q}`, {
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!r.ok) throw new Error(`Arbeitnow HTTP ${r.status}`);
+  const data = await r.json();
+  return (data.data || []).map(j => ({
+    title: j.title, company: j.company_name || '',
+    location: j.location || (j.remote ? 'Remote' : ''),
+    applyUrl: j.url || '', description: (j.description || '').replace(/<[^>]+>/g, '').slice(0, 800),
+    source: 'Arbeitnow', postedDate: j.created_at ? new Date(j.created_at * 1000).toISOString() : null,
+  }));
+}
+
+async function searchTheMuse(title) {
+  const q = encodeURIComponent(title);
+  const r = await fetch(`https://www.themuse.com/api/public/jobs?category=${q}&page=0&descending=true`, {
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!r.ok) throw new Error(`TheMuse HTTP ${r.status}`);
+  const data = await r.json();
+  return (data.results || []).map(j => ({
+    title: j.name || '', company: j.company?.name || '',
+    location: (j.locations || []).map(l => l.name).join(', '),
+    applyUrl: j.refs?.landing_page || '',
+    description: (j.contents || '').replace(/<[^>]+>/g, '').slice(0, 800),
+    source: 'TheMuse', postedDate: j.publication_date || null,
+  }));
+}
+
+async function searchRemotive(title) {
+  const r = await fetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(title)}&limit=25`, {
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!r.ok) throw new Error(`Remotive HTTP ${r.status}`);
+  const data = await r.json();
+  return (data.jobs || []).map(j => ({
+    title: j.title, company: j.company_name || '',
+    location: 'Remote', applyUrl: j.url || '',
+    description: (j.description || '').replace(/<[^>]+>/g, '').slice(0, 800),
+    source: 'Remotive', postedDate: j.publication_date || null,
+  }));
+}
+
+async function searchJobBank(title, location) {
+  const cheerio = require('cheerio');
+  const q = encodeURIComponent(title);
+  const l = encodeURIComponent(location || '');
+  const url = `https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring=${q}&locationstring=${l}&sort=M`;
+  const r = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!r.ok) throw new Error(`JobBank HTTP ${r.status}`);
+  const html = await r.text();
+  const $ = cheerio.load(html);
+  const jobs = [];
+  $('article.resultJobItem').each((_, el) => {
+    const titleEl = $(el).find('span.noctitle, .title a').first();
+    const title   = titleEl.text().trim();
+    const link    = $(el).find('a[href]').first().attr('href') || '';
+    const company = $(el).find('.business').text().trim();
+    const loc     = $(el).find('.location').text().trim();
+    const desc    = $(el).find('.summary').text().trim().slice(0, 800);
+    const pub     = $(el).find('time').attr('datetime') || null;
+    if (!title) return;
+    jobs.push({
+      title, company, location: loc,
+      applyUrl: link.startsWith('http') ? link : `https://www.jobbank.gc.ca${link}`,
+      description: desc, source: 'JobBank',
+      postedDate: pub ? new Date(pub).toISOString() : null,
+    });
+  });
+  return jobs;
+}
+
+async function searchEluta(title, location) {
+  const cheerio = require('cheerio');
+  const q = encodeURIComponent(title);
+  const l = encodeURIComponent((location || '').split(',')[0].trim());
+  const url = `https://www.eluta.ca/search?q=${q}&l=${l}`;
+  const r = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!r.ok) throw new Error(`Eluta HTTP ${r.status}`);
+  const html = await r.text();
+  const $ = cheerio.load(html);
+  const jobs = [];
+  $('.result, .job-result, article.job').each((_, el) => {
+    const link    = $(el).find('a[href]').first();
+    const jobTitle = link.text().trim() || $(el).find('h2, h3, .job-title').first().text().trim();
+    const href    = link.attr('href') || '';
+    const company = $(el).find('.company, .employer').text().trim();
+    const loc     = $(el).find('.location, .city').text().trim();
+    const desc    = $(el).find('.summary, .description, p').first().text().trim().slice(0, 800);
+    if (!jobTitle) return;
+    jobs.push({
+      title: jobTitle, company, location: loc || location || 'Canada',
+      applyUrl: href.startsWith('http') ? href : `https://www.eluta.ca${href}`,
+      description: desc, source: 'Eluta', postedDate: null,
+    });
+  });
+  return jobs;
+}
+
+async function searchAllJobSources(title, location, serperKey) {
+  console.log(`[Agent] Searching ${title} in ${location} across all sources…`);
+  const searches = [
+    searchIndeedRSS(title, location).catch(e => { console.error('[Agent] Indeed RSS:', e.message); return []; }),
+    searchWWR(title).catch(e => { console.error('[Agent] WWR:', e.message); return []; }),
+    searchRemoteCo(title).catch(e => { console.error('[Agent] Remote.co:', e.message); return []; }),
+    searchRemoteOK(title).catch(e => { console.error('[Agent] RemoteOK:', e.message); return []; }),
+    searchArbeitnow(title, location).catch(e => { console.error('[Agent] Arbeitnow:', e.message); return []; }),
+    searchTheMuse(title).catch(e => { console.error('[Agent] TheMuse:', e.message); return []; }),
+    searchRemotive(title).catch(e => { console.error('[Agent] Remotive:', e.message); return []; }),
+    searchJobBank(title, location).catch(e => { console.error('[Agent] JobBank:', e.message); return []; }),
+    searchEluta(title, location).catch(e => { console.error('[Agent] Eluta:', e.message); return []; }),
+  ];
+
+  if (serperKey) {
+    searches.push(
+      fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: `${title} jobs ${location || 'Canada'}`, num: 20, gl: 'ca', hl: 'en' }),
+        signal: AbortSignal.timeout(10000),
+      }).then(async r => {
+        if (!r.ok) return [];
+        const d = await r.json();
+        return (d.organic || []).map(j => ({
+          title: j.title.replace(/\s*[-|].*$/, '').trim(),
+          company: j.site || '',
+          location: location || 'Canada',
+          applyUrl: j.link || '',
+          description: (j.snippet || '').slice(0, 800),
+          source: 'Serper',
+          postedDate: null,
+        }));
+      }).catch(e => { console.error('[Agent] Serper:', e.message); return []; })
+    );
+  }
+
+  const results = await Promise.all(searches);
+  const all = results.flat();
+  console.log(`[Agent] Raw results: ${all.length} jobs across ${results.filter(r => r.length > 0).length} sources`);
+  return all;
+}
+
+function computeLocalScore(job, queryKeywords, vaultSkills, locationPref) {
+  // Title match: 0-40
+  const titleLow = (job.title || '').toLowerCase();
+  const titleHits = queryKeywords.filter(k => titleLow.includes(k)).length;
+  const titleScore = queryKeywords.length > 0 ? (titleHits / queryKeywords.length) * 40 : 20;
+
+  // Skill keyword density in description: 0-30
+  const descLow = (job.description || '').toLowerCase();
+  const skillHits = vaultSkills.filter(s => s.length > 3 && descLow.includes(s.toLowerCase())).length;
+  const descScore = vaultSkills.length > 0 ? Math.min((skillHits / Math.min(vaultSkills.length, 20)) * 30, 30) : 10;
+
+  // Location match: 0 or 20
+  const locLow = (job.location || '').toLowerCase();
+  const prefLow = (locationPref || '').toLowerCase().split(',')[0].trim();
+  const locScore = !locationPref || locLow.includes('remote') || locLow.includes(prefLow) || prefLow.includes(locLow) ? 20 : 5;
+
+  // Recency: 0-10
+  let recency = 5;
+  if (job.postedDate) {
+    const days = (Date.now() - new Date(job.postedDate).getTime()) / 86400000;
+    recency = days <= 1 ? 10 : days <= 3 ? 8 : days <= 7 ? 6 : days <= 14 ? 3 : 1;
+  }
+
+  return Math.round(titleScore + descScore + locScore + recency);
+}
+
 async function runAgentForUser(userId) {
   try {
     const cfgRow = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1 AND active=true`, [userId]);
@@ -3683,7 +3928,8 @@ async function runAgentForUser(userId) {
     const queued = [];
     const resumeText = JSON.stringify(vault);
 
-    for (const job of rawJobs.slice(0, 10)) {
+    for (const job of candidates) {
+      let finalScore = job.localScore || 0;
       let atsScore = null, resumeHtml = null, coverHtml = null;
       if (CLAUDE_KEY && job.description) {
         try {
@@ -3742,6 +3988,58 @@ async function runAgentForUser(userId) {
     return { found: rawJobs.length, queued: queued.length };
   } catch(e) { console.error('runAgentForUser error:', e); return { error: e.message }; }
 }
+
+// ── Agent chat ──────────────────────────────────────────────────────
+app.post('/api/agent/chat', requireAuth, async (req, res) => {
+  const userId = req.user.id;
+  const { message, history = [] } = req.body || {};
+  if (!message) return res.status(400).json({ error: 'message required' });
+
+  try {
+    const [cfgR, userR, qR] = await Promise.all([
+      pool.query('SELECT * FROM agent_configs WHERE user_id=$1', [userId]),
+      pool.query('SELECT career_vault FROM users WHERE id=$1', [userId]),
+      pool.query('SELECT status, COUNT(*) as n FROM agent_queue WHERE user_id=$1 GROUP BY status', [userId]),
+    ]);
+    const cfg = cfgR.rows[0] || {};
+    const vault = userR.rows[0]?.career_vault || {};
+    const qStats = {};
+    qR.rows.forEach(r => qStats[r.status] = parseInt(r.n));
+
+    const profileSummary = vault
+      ? `Name: ${vault.personal?.name||'Unknown'}, Title: ${vault.personal?.title||''}, Skills: ${(vault.skills||[]).slice(0,15).join(', ')||'not set'}`
+      : 'No profile set';
+
+    const systemPrompt = `You are ApplyAgent, an intelligent job search assistant inside ApplyStack.
+You help users find jobs, understand ATS scores, improve resumes, and navigate their job search.
+
+USER CONFIG: Job title: ${cfg.job_title||'not set'} | Location: ${cfg.location||'not set'} | Min score: ${cfg.min_ats||65} | Active: ${cfg.active?'YES':'NO'}
+QUEUE: Pending: ${qStats.pending||0} | Approved: ${qStats.approved||0} | Rejected: ${qStats.rejected||0}
+PROFILE: ${profileSummary}
+
+Be concise, friendly, and direct. Under 150 words unless detail is needed.
+If user asks to find/search/run jobs, end reply with exactly: {"action":"run_agent"}
+If user asks to change config settings, end reply with: {"action":"open_config"}`;
+
+    const msgs = [...history.slice(-8), { role: 'user', content: message }];
+    const aiResp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 512, system: systemPrompt, messages: msgs }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!aiResp.ok) return res.status(500).json({ error: 'AI unavailable' });
+    const aiData = await aiResp.json();
+    let reply = aiData.content?.[0]?.text || "I had trouble with that. Try again?";
+    let action = null;
+    const aMatch = reply.match(/\{"action":"([^"]+)"\}/);
+    if (aMatch) { action = aMatch[1]; reply = reply.replace(aMatch[0], '').trim(); }
+    res.json({ reply, action });
+  } catch(e) {
+    console.error('Agent chat error:', e);
+    res.status(500).json({ error: 'Chat failed' });
+  }
+});
 
 setInterval(async () => {
   try {
