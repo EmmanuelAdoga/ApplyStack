@@ -159,6 +159,18 @@ const pool = new Pool({
       updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  // Muse AI Connector — per-user API keys
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS muse_api_keys (
+      id         SERIAL PRIMARY KEY,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      api_key    TEXT UNIQUE NOT NULL,
+      label      TEXT NOT NULL DEFAULT 'Muse Connector',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_used  TIMESTAMPTZ
+    );
+  `);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS muse_api_keys_user_idx ON muse_api_keys(user_id);`);
   console.log('Database ready.');
 })().catch(err => { console.error('DB init error:', err); process.exit(1); });
 
@@ -299,6 +311,28 @@ function requireAuth(req, res, next) {
       console.error('Auth DB error:', err);
       res.status(500).json({ error: 'Authentication error' });
     });
+}
+
+// ── Muse API key middleware ────────────────────────────────────
+async function requireMuseAuth(req, res, next) {
+  const key = req.headers['x-muse-key'] || '';
+  if (!key) return res.status(401).json({ error: 'Missing X-Muse-Key header' });
+  try {
+    const r = await pool.query(
+      `SELECT k.*, u.* FROM muse_api_keys k
+         JOIN users u ON u.id = k.user_id
+        WHERE k.api_key = $1`,
+      [key]
+    );
+    if (!r.rows.length) return res.status(401).json({ error: 'Invalid Muse API key' });
+    const row = r.rows[0];
+    req.user = row;
+    pool.query('UPDATE muse_api_keys SET last_used = NOW() WHERE api_key = $1', [key]).catch(() => {});
+    next();
+  } catch (e) {
+    console.error('Muse auth error:', e);
+    res.status(500).json({ error: 'Auth error' });
+  }
 }
 
 // ── Express app ────────────────────────────────────────────────
@@ -3033,6 +3067,123 @@ app.delete('/api/tracker/:id', requireAuth, async (req, res) => {
     console.error('DELETE /api/tracker error:', e);
     res.status(500).json({ error: e.message });
   }
+});
+
+// ══════════════════════════════════════════════════════════════
+//  MUSE AI CONNECTOR
+// ══════════════════════════════════════════════════════════════
+
+app.post('/api/muse/key', requireAuth, async (req, res) => {
+  try {
+    const newKey = 'muse_' + require('crypto').randomBytes(24).toString('hex');
+    await pool.query(
+      `INSERT INTO muse_api_keys (user_id, api_key)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET api_key = $2, created_at = NOW(), last_used = NULL`,
+      [req.user.id, newKey]
+    );
+    res.json({ api_key: newKey });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/muse/key', requireAuth, async (req, res) => {
+  try {
+    const r = await pool.query(
+      'SELECT api_key, created_at, last_used FROM muse_api_keys WHERE user_id = $1',
+      [req.user.id]
+    );
+    if (!r.rows.length) return res.json({ api_key: null });
+    res.json(r.rows[0]);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/muse/candidate-profile', requireMuseAuth, async (req, res) => {
+  try {
+    const uid = req.user.user_id || req.user.id;
+    const r = await pool.query('SELECT career_vault, email FROM users WHERE id = $1', [uid]);
+    const user = r.rows[0];
+    if (!user || !user.career_vault)
+      return res.status(404).json({ error: 'No candidate profile found. Complete your Career Vault in ApplyStack first.' });
+    res.json({ profile: user.career_vault, email: user.email });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/muse/ats-score', requireMuseAuth, async (req, res) => {
+  try {
+    const { jd, resume_text } = req.body || {};
+    if (!jd || !resume_text) return res.status(400).json({ error: 'jd and resume_text are required' });
+    if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-haiku-20240307', max_tokens: 512,
+        system: 'You are an ATS scoring engine. Return ONLY valid JSON: {"score":<0-100>,"matched":[...],"missing":[...],"verdict":"..."}',
+        messages: [{ role: 'user', content: `JOB DESCRIPTION:\n${jd.slice(0,4000)}\n\nRESUME:\n${resume_text.slice(0,4000)}` }],
+      }),
+    });
+    const data = await aiRes.json();
+    const raw = data.content?.[0]?.text || '{}';
+    let parsed; try { parsed = JSON.parse(raw); } catch { parsed = { score: 0, matched: [], missing: [], verdict: raw }; }
+    res.json(parsed);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/muse/build-resume', requireMuseAuth, async (req, res) => {
+  try {
+    const { jd, company, role } = req.body || {};
+    if (!jd) return res.status(400).json({ error: 'jd is required' });
+    if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+    const uid = req.user.user_id || req.user.id;
+    const r = await pool.query('SELECT career_vault FROM users WHERE id = $1', [uid]);
+    const vault = r.rows[0]?.career_vault;
+    if (!vault) return res.status(404).json({ error: 'No Career Vault found.' });
+    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5', max_tokens: 2048,
+        system: 'You are ApplyStack resume engine. Return a tailored resume as HTML fragment starting with <div class="resume">. After the HTML, on a new line output SCORE:<0-100>.',
+        messages: [{ role: 'user', content: `CAREER VAULT:\n${JSON.stringify(vault).slice(0,5000)}\n\nJOB (${company||''}—${role||''}):\n${jd.slice(0,3000)}` }],
+      }),
+    });
+    const data = await aiRes.json();
+    const fullText = data.content?.[0]?.text || '';
+    const scoreMatch = fullText.match(/SCORE:(\d+)/);
+    const ats_score = scoreMatch ? parseInt(scoreMatch[1], 10) : null;
+    const resume_html = fullText.replace(/\nSCORE:\d+.*$/s, '').trim();
+    pool.query('UPDATE users SET tailoring_count = tailoring_count + 1 WHERE id = $1', [uid]).catch(() => {});
+    res.json({ resume_html, ats_score, company, role });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/api/muse/applied-jobs', requireMuseAuth, async (req, res) => {
+  try {
+    const days = Math.min(parseInt(req.query.days || '90', 10), 365);
+    const uid = req.user.user_id || req.user.id;
+    const r = await pool.query(
+      `SELECT id,company,role,date,status,job_url,ats_score,created_at FROM job_applications
+        WHERE user_id=$1 AND created_at>=NOW()-($2||' days')::INTERVAL ORDER BY created_at DESC`,
+      [uid, days]
+    );
+    res.json({ count: r.rows.length, jobs: r.rows.map(row => ({ id:row.id, company:row.company, role:row.role, date:row.date, status:row.status, job_url:row.job_url, ats_score:row.ats_score, applied_at:row.created_at })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/muse/log-application', requireMuseAuth, async (req, res) => {
+  try {
+    const uid = req.user.user_id || req.user.id;
+    const e = req.body || {};
+    if (!e.company || !e.role) return res.status(400).json({ error: 'company and role are required' });
+    const id = 'muse_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    const today = new Date().toISOString().slice(0,10);
+    const result = await pool.query(
+      `INSERT INTO job_applications (id,user_id,company,role,date,status,notes,application_method,job_url,ats_score,jd,resume_file_name,resume_file_data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+      [id,uid,e.company,e.role,e.date||today,e.status||'Applied',e.notes||'Applied via Muse AI','Muse AI',e.job_url||null,e.ats_score!=null?e.ats_score:null,e.jd||null,e.resume_html?'muse-resume.html':null,e.resume_html||null]
+    );
+    res.json({ ok: true, entry: dbRowToEntry(result.rows[0]) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ── SPA fallback ───────────────────────────────────────────────
