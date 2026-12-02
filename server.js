@@ -3890,40 +3890,66 @@ async function runAgentForUser(userId) {
       ...appliedRows.rows.map(r => `${(r.company||'').toLowerCase()}|${(r.role||'').toLowerCase()}`),
     ]);
 
-    const serperKey = process.env.SERPER_API_KEY;
-    let rawJobs = [];
-    if (serperKey) {
-      try {
-        const q = cfg.job_title + (cfg.location ? ' ' + cfg.location : '');
-        const sresp = await fetch('https://google.serper.dev/jobs', {
-          method: 'POST',
-          headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ q, num: 20, datePosted: 'week' }),
-          signal: AbortSignal.timeout(10000),
-        });
-        if (sresp.ok) {
-          const sd = await sresp.json();
-          rawJobs = (sd.jobs || []).map(j => ({
-            title: j.title, company: j.company || j.companyName,
-            location: j.location, applyUrl: j.applyOptions?.[0]?.link || j.jobProviders?.[0]?.url || '',
-            description: (j.description || j.snippet || '').slice(0, 1000),
-          }));
-        }
-      } catch(e) { console.error('Agent Serper error:', e.message); }
-    }
+    // ── Multi-source job search + composite ranking ──────────────
+    const serperKey  = process.env.SERPER_API_KEY;
+    const stopWords  = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as','is','are']);
+    const queryKeywords = cfg.job_title.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    const vaultSkills = [
+      ...(vault.skills || []),
+      ...(vault.experience || []).flatMap(e => (e.highlights || [])),
+    ].map(s => s.toLowerCase()).filter((s, i, a) => s.length > 3 && a.indexOf(s) === i).slice(0, 50);
 
-    const stopWords = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as']);
-    const kws = cfg.job_title.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
-    if (kws.length > 0) rawJobs = rawJobs.filter(j => kws.some(k => (j.title||'').toLowerCase().includes(k)));
-    rawJobs = rawJobs.filter(j => {
-      const k = `${(j.company||'').toLowerCase()}|${(j.title||'').toLowerCase()}`;
-      return !seenKeys.has(k);
+    // Search all sources in parallel
+    let allRaw = await searchAllJobSources(cfg.job_title, cfg.location || '', serperKey);
+
+    // Dedup by URL + company|title key (merge with already-seen)
+    const seenUrls = new Set();
+    allRaw = allRaw.filter(j => {
+      const urlKey   = (j.applyUrl || '').split('?')[0].toLowerCase();
+      const titleKey = `${(j.company||'').toLowerCase()}|${(j.title||'').toLowerCase()}`;
+      if (seenUrls.has(urlKey) || seenKeys.has(titleKey)) return false;
+      seenUrls.add(urlKey);
+      return true;
     });
 
-    if (rawJobs.length === 0) {
+    // Title relevance filter
+    if (queryKeywords.length > 0) {
+      allRaw = allRaw.filter(j => queryKeywords.some(k => (j.title||'').toLowerCase().includes(k)));
+    }
+
+    console.log(`[Agent] ${allRaw.length} unique relevant jobs after dedup`);
+
+    if (allRaw.length === 0) {
       await pool.query(`UPDATE agent_configs SET last_run_at=NOW() WHERE user_id=$1`, [userId]);
       return { found: 0, queued: 0 };
     }
+
+    // Local scoring (cheap, no API) on ALL results
+    const localScored = allRaw.map(j => {
+      const titleLow  = (j.title || '').toLowerCase();
+      const descLow   = (j.description || '').toLowerCase();
+      const locLow    = (j.location || '').toLowerCase();
+      const prefLow   = (cfg.location || '').toLowerCase().split(',')[0].trim();
+
+      const titleHits = queryKeywords.filter(k => titleLow.includes(k)).length;
+      const titleScore = queryKeywords.length > 0 ? (titleHits / queryKeywords.length) * 40 : 20;
+
+      const skillHits  = vaultSkills.filter(s => descLow.includes(s)).length;
+      const descScore  = vaultSkills.length > 0 ? Math.min((skillHits / Math.min(vaultSkills.length, 20)) * 30, 30) : 10;
+
+      const locScore   = !prefLow || locLow.includes('remote') || locLow.includes(prefLow) || prefLow.includes(locLow) ? 20 : 5;
+
+      let recency = 5;
+      if (j.postedDate) {
+        const days = (Date.now() - new Date(j.postedDate).getTime()) / 86400000;
+        recency = days <= 1 ? 10 : days <= 3 ? 8 : days <= 7 ? 6 : days <= 14 ? 3 : 1;
+      }
+      return { ...j, localScore: Math.round(titleScore + descScore + locScore + recency) };
+    }).sort((a, b) => b.localScore - a.localScore);
+
+    // Top 20 go to Claude ATS scoring; rest stored with localScore as ats_score
+    const candidates = localScored.slice(0, 20);
+
 
     const queued = [];
     const resumeText = JSON.stringify(vault);
