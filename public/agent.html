@@ -365,17 +365,33 @@ let chatOpen = false;
   const data = await r.json();
   const user = data.user || data;
   document.getElementById('navUser').textContent = (user.email || '').split('@')[0];
-  loadConfig();
-  loadQueue();
+  await loadConfig();
+  await loadQueue();
   initChat(user);
+
+  // Handle ?tab= URL param (from email Review links)
+  const urlParams = new URLSearchParams(window.location.search);
+  const tabParam = urlParams.get('tab');
+  if (tabParam && ['pending','approved','rejected'].includes(tabParam)) {
+    switchTabByName(tabParam);
+    setTimeout(() => {
+      const queueEl = document.getElementById('queueContainer');
+      if (queueEl) queueEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 400);
+  }
 })();
 
 // ── Load config ───────────────────────────────────────────────
 async function loadConfig() {
-  const r = await fetch(`${BACKEND}/api/agent/config`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r.ok) return;
-  const cfg = await r.json();
-  if (!cfg) return;
+  try {
+    const r = await fetch(`${BACKEND}/api/agent/config`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return;
+    const cfg = await r.json();
+    if (!cfg || Object.keys(cfg).length === 0) {
+      // No config saved yet — show helpful hint
+      document.getElementById('cfgTitle').placeholder = 'e.g. Business Analyst  ← enter your job title';
+      return;
+    }
   document.getElementById('cfgTitle').value     = cfg.job_title || '';
   document.getElementById('cfgLocation').value  = cfg.location || '';
   document.getElementById('cfgAts').value       = cfg.min_ats || 65;
@@ -386,6 +402,8 @@ async function loadConfig() {
   document.getElementById('agentActive').checked = cfg.active || false;
   updateBanner(cfg.active, cfg.last_run_at);
 }
+  } catch(e) { console.error("loadConfig error:", e); }
+
 
 async function saveConfig() {
   const payload = {
@@ -453,6 +471,11 @@ async function runNow() {
   }
   btn.disabled = false;
   btn.innerHTML = '▶ Run Agent Now';
+  // Auto-switch to pending tab and scroll to queue
+  switchTabByName('pending');
+  setTimeout(() => {
+    document.getElementById('queueContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
 }
 
 // ── Load queue ────────────────────────────────────────────────
