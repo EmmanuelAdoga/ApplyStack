@@ -319,19 +319,20 @@
 <script>
 // ── Config ────────────────────────────────────────────────────
 const BACKEND = 'https://tailorcv-onb9.onrender.com';
-let token = localStorage.getItem('token') || '';
+let token = localStorage.getItem('tc_token') || localStorage.getItem('token') || '';
 let jobs = [];        // all fetched jobs
 let activeFilter = 'all';
 let currentModalJob = null;
 
 // ── Auth guard ────────────────────────────────────────────────
 (async () => {
-  if (!token) { window.location.href = '/auth.html?redirect=autoapply.html'; return; }
+  if (!token) { window.location.href = '/auth.html'; return; }
   try {
     const r = await fetch(`${BACKEND}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!r.ok) { window.location.href = '/auth.html?redirect=autoapply.html'; return; }
-    const { user } = await r.json();
-    document.getElementById('navUser').textContent = user.email.split('@')[0];
+    if (!r.ok) { window.location.href = '/auth.html'; return; }
+    const data = await r.json();
+    const user = data.user || data;
+    document.getElementById('navUser').textContent = (user.email || '').split('@')[0];
   } catch {}
   checkExtension();
 })();
