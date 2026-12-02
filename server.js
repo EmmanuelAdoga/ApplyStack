@@ -3912,12 +3912,23 @@ async function runAgentForUser(userId) {
       return true;
     });
 
-    // Title relevance filter
+    // Title relevance filter — must contain at least one query keyword
     if (queryKeywords.length > 0) {
       allRaw = allRaw.filter(j => queryKeywords.some(k => (j.title||'').toLowerCase().includes(k)));
     }
 
-    console.log(`[Agent] ${allRaw.length} unique relevant jobs after dedup`);
+    // Search-page filter — remove aggregation/listing pages masquerading as jobs
+    // e.g. "81 business analyst jobs in Calgary" / "77 Openings This Week" / "Job Description and Salary"
+    const SEARCH_PAGE_RE = /^\d+\s|jobs in |openings (this|in)|job description|job listings?|salary in |\d+ openings|updated for \d{4}/i;
+    const SEARCH_SUFFIX_RE = /\bjobs in\b/i;
+    allRaw = allRaw.filter(j => {
+      const t = (j.title || '').trim();
+      if (SEARCH_PAGE_RE.test(t)) return false;         // starts with number OR contains red-flag phrase
+      if (SEARCH_SUFFIX_RE.test(t) && t.length > 40) return false; // long "X jobs in City" title
+      return true;
+    });
+
+    console.log(`[Agent] ${allRaw.length} real job postings after search-page filter`);
 
     if (allRaw.length === 0) {
       await pool.query(`UPDATE agent_configs SET last_run_at=NOW() WHERE user_id=$1`, [userId]);
