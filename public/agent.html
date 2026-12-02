@@ -402,7 +402,6 @@ async function loadConfig() {
     updateBanner(cfg.active, cfg.last_run_at);
   } catch(e) { console.error('loadConfig error:', e); }
 }
-  } catch(e) { console.error("loadConfig error:", e); }
 
 
 async function saveConfig() {

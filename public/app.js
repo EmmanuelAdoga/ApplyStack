@@ -839,8 +839,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('buildBtn').textContent = '⚡ Build Resume only';
     build();
   });
-  var _enhBtn = document.getElementById('enhanceBtn');
-  if (_enhBtn) _enhBtn.addEventListener('click', function() { enhance(); });
+  document.getElementById('enhanceBtn').addEventListener('click', function() { enhance(); });
   document.getElementById('buildCoverBtn').addEventListener('click', function() {
     window._jmBuildMode = 'cover';
     document.getElementById('buildBtn').textContent = '⚡ Build Cover Letter only';
@@ -865,31 +864,22 @@ document.addEventListener('DOMContentLoaded', function() {
     var a = document.createElement('a'); a.href = URL.createObjectURL(resumeBlobRef); a.download = resumeNameRef; a.click();
   });
 
-  // Profile card selection (build mode + enhance mode)
+  // Profile card selection
   document.querySelectorAll('.profile-card').forEach(function(card) {
     card.addEventListener('click', function() {
-      var isEnh = card.classList.contains('enh-profile-card');
-      if (isEnh) {
-        // Enhance mode grid: only deselect/select enhance cards
-        document.querySelectorAll('.enh-profile-card').forEach(function(c) { c.classList.remove('selected'); });
-        card.classList.add('selected');
-        onEnhProfileChange(card.getAttribute('data-profile'));
-      } else {
-        // Build mode grid
-        document.querySelectorAll('.profile-card:not(.enh-profile-card)').forEach(function(c) { c.classList.remove('selected'); });
-        card.classList.add('selected');
-        selectedProfile = card.getAttribute('data-profile');
-        document.getElementById('sn0').classList.add('done');
-        setStepDone(0);
-        // Show recommended templates for this profile
-        highlightRecommendedTemplates(selectedProfile);
-        // Auto-advance to resume step after brief pause so selection is visible
-        setTimeout(function() { goStep(1); }, 450);
-      }
+      document.querySelectorAll('.profile-card').forEach(function(c) { c.classList.remove('selected'); });
+      card.classList.add('selected');
+      selectedProfile = card.getAttribute('data-profile');
+      document.getElementById('sn0').classList.add('done');
+      setStepDone(0);
+      // Show recommended templates for this profile
+      highlightRecommendedTemplates(selectedProfile);
+      // Auto-advance to resume step after brief pause so selection is visible
+      setTimeout(function() { goStep(1); }, 450);
     });
   });
 
-  // Template card selection (build mode)
+  // Template card selection
   document.querySelectorAll('.template-card').forEach(function(card) {
     card.addEventListener('click', function() {
       document.querySelectorAll('.template-card').forEach(function(c) { c.classList.remove('selected'); });
@@ -898,20 +888,6 @@ document.addEventListener('DOMContentLoaded', function() {
       // Show customizer panel only when Custom ✦ template is selected
       var custPanel = document.getElementById('custPanel');
       if(custPanel) custPanel.classList.toggle('on', selectedTemplate === 'custom');
-    });
-  });
-
-  // Enhance template card selection
-  document.querySelectorAll('.enh-template-card').forEach(function(card) {
-    card.addEventListener('click', function() {
-      document.querySelectorAll('.enh-template-card').forEach(function(c) { c.classList.remove('selected'); });
-      card.classList.add('selected');
-      selectedTemplate = card.getAttribute('data-template');
-      // sync hidden select
-      var eTs = document.getElementById('enh_templateSel');
-      if (eTs) eTs.value = selectedTemplate;
-      // Progressive reveal: unlock finalise section
-      enhUnlock('enh-s4');
     });
   });
 
@@ -973,52 +949,22 @@ document.addEventListener('DOMContentLoaded', function() {
   initCustomizer();
 });
 
-// ── Progressive reveal wizard navigation ───────────────────────────────────
+// ── Stepper ────────────────────────────────────────────────────────────────
+// ── Step wizard navigation ──────────────────────────────────────────────────
 var currentStep = 0;
 var appMode = 'build';
-
-// Unlock wizard sections 0..n and scroll to section n
 function goStep(n) {
-  currentStep = n;
-  // Unlock panels 0 through n
-  for (var i = 0; i <= n; i++) {
-    var p = document.getElementById('panel' + i);
-    if (p) p.classList.remove('wz-locked');
-  }
-  // Scroll to target panel after a brief delay
-  if (n > 0) {
-    var target = document.getElementById('panel' + n);
-    if (target) {
-      setTimeout(function(el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }.bind(null, target), 120);
-    }
-  }
-  // Update separator visuals
-  refreshWzSeps();
-}
-
-// Update section separator dot/label styles based on unlock state
-function refreshWzSeps() {
-  var seps = [
-    { dot:'wz-dot2', lbl:'wz-lbl2', la:'wz-line2a', lb:'wz-line2b', panel:'panel1' },
-    { dot:'wz-dot3', lbl:'wz-lbl3', la:'wz-line3a', lb:'wz-line3b', panel:'panel2' },
-    { dot:'wz-dot4', lbl:'wz-lbl4', la:'wz-line4a', lb:'wz-line4b', panel:'panel3' }
-  ];
-  seps.forEach(function(s) {
-    var p     = document.getElementById(s.panel);
-    var dot   = document.getElementById(s.dot);
-    var lbl   = document.getElementById(s.lbl);
-    var la    = document.getElementById(s.la);
-    var lb    = document.getElementById(s.lb);
-    if (!p || !dot) return;
-    var locked = p.classList.contains('wz-locked');
-    dot.classList.toggle('active', !locked);
-    dot.classList.toggle('done',    false); // done handled separately
-    if (lbl) { lbl.classList.toggle('active', !locked); }
-    if (la)  { la.classList.toggle('done',   !locked); }
-    if (lb)  { lb.classList.toggle('done',   !locked); }
+  var panels = document.querySelectorAll('.step-panel');
+  panels.forEach(function(p, i) { p.classList.toggle('active', i === n); });
+  document.querySelectorAll('.step-item').forEach(function(el, i) {
+    el.classList.remove('s-active');
+    if (i === n) el.classList.add('s-active');
   });
+  currentStep = n;
+  // Scroll to the stepper bar so the active panel is immediately visible
+  var stepper = document.querySelector('.stepper');
+  if (stepper) stepper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // ── Mode-aware element helper ───────────────────────────────────────────────
@@ -1043,33 +989,6 @@ function switchAppMode(mode) {
   var enhanceLink = document.getElementById('drawerEnhanceLink');
   if (buildLink)   buildLink.classList.toggle('di-active',   mode === 'build');
   if (enhanceLink) enhanceLink.classList.toggle('di-active', mode === 'enhance');
-  // Sync enhance controls with current global state
-  if (mode === 'enhance') {
-    // Sync profile grid: mark the matching card selected
-    document.querySelectorAll('.enh-profile-card').forEach(function(c) { c.classList.remove('selected'); });
-    if (selectedProfile) {
-      var epc = document.querySelector('.enh-profile-card[data-profile="' + selectedProfile + '"]');
-      if (epc) epc.classList.add('selected');
-    }
-    var ePs = document.getElementById('enh_profileSel');
-    var eTs = document.getElementById('enh_templateSel');
-    var ePg = document.getElementById('enh_pageSel');
-    if (ePs && selectedProfile) ePs.value = selectedProfile;
-    if (eTs && selectedTemplate) eTs.value = selectedTemplate;
-    if (ePg) ePg.value = String(selectedPages);
-    // Sync enhance template card grid
-    document.querySelectorAll('.enh-template-card').forEach(function(c) { c.classList.remove('selected'); });
-    if (selectedTemplate) {
-      var etc = document.querySelector('.enh-template-card[data-template="' + selectedTemplate + '"]');
-      if (etc) etc.classList.add('selected');
-    }
-    // Init enhance template previews on first open (cards were hidden during initTemplatePreviews)
-    var enhGrid = document.getElementById('enh_templateGrid');
-    if (enhGrid && !enhGrid.dataset.previewsInited) {
-      enhGrid.dataset.previewsInited = '1';
-      requestAnimationFrame(function() { requestAnimationFrame(initEnhTemplatePreviews); });
-    }
-  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1090,8 +1009,6 @@ function enhLoadFile(file) {
     if (nameEl)  nameEl.textContent   = file.name;
     var sn1 = document.getElementById('enh_sn1');
     if (sn1) sn1.textContent = '✓';
-    // Progressive reveal: unlock profile section
-    enhUnlock('enh-s2');
   };
   reader.readAsArrayBuffer(file);
 }
@@ -1103,61 +1020,22 @@ function enhReset() {
   if (loaded) loaded.style.display = 'none';
   if (empty)  empty.style.display  = '';
   if (sn1)    sn1.textContent      = '1';
-  // Re-lock downstream sections
-  ['enh-s2','enh-s3','enh-s4'].forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.classList.add('wz-locked');
-  });
-  refreshEnhSeps();
 }
 function onEnhProfileChange(val) {
   selectedProfile = val;
   var sn2 = document.getElementById('enh_sn2');
   if (sn2) sn2.textContent = val ? '✓' : '2';
-  // Progressive reveal: unlock template section
-  if (val) enhUnlock('enh-s3');
-}
-
-// ── Enhance progressive reveal helpers ────────────────────────────────────────
-function enhUnlock(sectionId) {
-  var el = document.getElementById(sectionId);
-  if (el) el.classList.remove('wz-locked');
-  refreshEnhSeps();
-  setTimeout(function() {
-    var t = document.getElementById(sectionId);
-    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 120);
-}
-
-function refreshEnhSeps() {
-  var seps = [
-    { dot:'enh-dot2', la:'enh-line2a', lb:'enh-line2b', section:'enh-s2' },
-    { dot:'enh-dot3', la:'enh-line3a', lb:'enh-line3b', section:'enh-s3' },
-    { dot:'enh-dot4', la:'enh-line4a', lb:'enh-line4b', section:'enh-s4' }
-  ];
-  seps.forEach(function(s) {
-    var sec = document.getElementById(s.section);
-    var dot = document.getElementById(s.dot);
-    var la  = document.getElementById(s.la);
-    var lb  = document.getElementById(s.lb);
-    if (!sec || !dot) return;
-    var locked = sec.classList.contains('wz-locked');
-    dot.classList.toggle('active', !locked);
-    if (la) la.classList.toggle('done', !locked);
-    if (lb) lb.classList.toggle('done', !locked);
-  });
 }
 
 function setStepDone(idx) {
-  // Legacy function: now also unlocks the next section
-  var nextPanel = document.getElementById('panel' + (idx + 1));
-  if (nextPanel) nextPanel.classList.remove('wz-locked');
-  refreshWzSeps();
+  var el = document.getElementById('st'+idx);
+  if (el) { el.classList.remove('s-active'); el.classList.add('s-done'); el.querySelector('.step-dot').textContent='✓'; }
 }
 function refreshStepper() {
-  if (selectedProfile)                                   setStepDone(0);
-  if (fileBuffer || extractedText)                       { setStepDone(1); setStepDone(0); }
-  if (document.getElementById('jd') && document.getElementById('jd').value.trim()) setStepDone(2);
+  if (selectedProfile)                                    setStepDone(0);
+  if (fileBuffer || extractedText)                        setStepDone(1);
+  if (document.getElementById('jd').value.trim())         setStepDone(2);
+  if (selectedTemplate)                                   setStepDone(3);
 }
 
 // ── File handling ──────────────────────────────────────────────────────────
@@ -1774,11 +1652,6 @@ async function build(){
       step(4,'done'); // mark done but skip
     }
 
-    // ── Add tracker entry as soon as resume is built (before ATS/gap steps that can fail) ──
-    try { await addTrackerEntry(company, role, selectedTemplate, selectedProfile, null, jd, resumeBlob, rName, clBlob, cName); } catch(e) { console.error('addTrackerEntry failed:', e); }
-    // Open tracker sidebar briefly so user sees the new entry
-    openTracker();
-
     // Show downloads — only the files that were built
     document.getElementById('pvPage').innerHTML = buildResumeHtml(tailored,selectedTemplate);
     if (resumeBlob) addDownload(resumeBlob, rName, '📄', 'Resume (.docx)');
@@ -1813,8 +1686,10 @@ async function build(){
 
     document.getElementById('dlCard').scrollIntoView({behavior:'smooth',block:'start'});
 
-    // ── Auto-save session ──────────────────────────────────────────────────
-    try { saveSession(true); } catch(e) { console.warn('saveSession failed:', e); }
+    // ── Auto-save session & add tracker entry ──────────────────────────────
+    saveSession(true);
+    var trackerAts = (atsResultRef && atsResultRef.overallScore !== undefined) ? atsResultRef.overallScore : null;
+    addTrackerEntry(company, role, selectedTemplate, selectedProfile, trackerAts, jd, resumeBlob, rName, clBlob, cName);
 
     // Save interview context so Interview Coach can auto-load JD + role
     try {
@@ -2418,17 +2293,25 @@ function addDownload(blob,fname,icon,label){
 
 async function generatePDF(pvElement, pdfName) {
   if (typeof html2pdf === 'undefined') { console.warn('html2pdf not loaded'); return null; }
+  // Clone off-screen so hidden modals don't produce blank pages
+  var container = document.createElement('div');
+  container.style.cssText = 'position:absolute;top:-99999px;left:0;width:816px;background:#fff;padding:52px 62px;font-family:Calibri,Georgia,serif;font-size:10pt;line-height:1.45;color:#111;box-sizing:border-box;';
+  container.innerHTML = pvElement.innerHTML;
+  document.body.appendChild(container);
   try {
     var opt = {
       margin:       [0.55, 0.65, 0.55, 0.65],
       filename:     pdfName,
       image:        { type:'jpeg', quality:0.97 },
-      html2canvas:  { scale:2, useCORS:true, letterRendering:true },
+      html2canvas:  { scale:2, useCORS:true, allowTaint:true, letterRendering:true, scrollX:0, scrollY:0, windowWidth:816 },
       jsPDF:        { unit:'in', format:'letter', orientation:'portrait' }
     };
-    return await html2pdf().set(opt).from(pvElement).outputPdf('blob');
+    var blob = await html2pdf().set(opt).from(container).outputPdf('blob');
+    document.body.removeChild(clone);
+    return blob;
   } catch(e) {
     console.error('PDF generation error:', e);
+    if (container.parentNode) document.body.removeChild(container);
     return null;
   }
 }
@@ -2941,14 +2824,9 @@ function saveSession(includeTailored) {
 function restoreSession(data) {
   if (!data) return;
   if (data.profile) {
-    // Restore build-mode profile grid
-    document.querySelectorAll('.profile-card:not(.enh-profile-card)').forEach(function(c) { c.classList.remove('selected'); });
-    var pc = document.querySelector('.profile-card:not(.enh-profile-card)[data-profile="'+data.profile+'"]');
+    document.querySelectorAll('.profile-card').forEach(function(c) { c.classList.remove('selected'); });
+    var pc = document.querySelector('.profile-card[data-profile="'+data.profile+'"]');
     if (pc) { pc.classList.add('selected'); selectedProfile = data.profile; setStepDone(0); }
-    // Restore enhance-mode profile grid
-    document.querySelectorAll('.enh-profile-card').forEach(function(c) { c.classList.remove('selected'); });
-    var epc = document.querySelector('.enh-profile-card[data-profile="'+data.profile+'"]');
-    if (epc) epc.classList.add('selected');
   }
   if (data.template) {
     document.querySelectorAll('.template-card').forEach(function(c) { c.classList.remove('selected'); });
@@ -2968,16 +2846,7 @@ function restoreSession(data) {
     resumeNameRef = data.resumeName || '';
     document.getElementById('pvPage').innerHTML = buildResumeHtml(tailoredRef, selectedTemplate);
   }
-  // Unlock sections silently (no scroll) based on restored state
   refreshStepper();
-  // Always unlock panel3 if profile + template are restored (session was complete)
-  if (data.profile && data.template) {
-    ['panel1','panel2','panel3'].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el) el.classList.remove('wz-locked');
-    });
-    refreshWzSeps();
-  }
 }
 
 function checkForSavedSession() {
@@ -3099,8 +2968,8 @@ async function addTrackerEntry(company, role, template, profile, atsScore, jd, r
     resumeFileName:      savedResumeName,   // just the name; data lives in tc_file_<id>_resume
     coverLetterFileName: savedCoverName,    // just the name; data lives in tc_file_<id>_cover
   });
-  try { saveTracker(entries); } catch(e) { console.error('saveTracker failed:', e); }
-  try { renderTracker(); } catch(e) { console.error('renderTracker failed:', e); }
+  saveTracker(entries);
+  renderTracker();
 }
 
 function renderTracker() {
@@ -3304,38 +3173,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ── Real template thumbnail previews ─────────────────────────────────────────
 function initTemplatePreviews() {
-  var prevTab = _tmcTab;
-  _tmcTab = 'resume';
   var grid = document.getElementById('resumeTemplateGrid');
-  if(grid) {
-    grid.querySelectorAll('.template-card[data-template]').forEach(function(card) {
-      var key = card.getAttribute('data-template');
-      if(key === 'custom') return;
-      var previewEl = card.querySelector('.t-preview');
-      if(!previewEl) return;
-      var cardW = previewEl.offsetWidth || previewEl.parentElement.offsetWidth || 200;
-      var scale = (cardW / 860).toFixed(4);
-      previewEl.innerHTML = '<div class="t-preview-scaler" style="width:860px;transform:scale('+scale+')">' + _tmcBuildHtml(key) + '</div>';
-    });
-  }
-  _tmcTab = prevTab;
-}
-
-// Enhance template previews — called lazily on first open of enhance mode
-function initEnhTemplatePreviews() {
+  if(!grid) return;
+  var cards = grid.querySelectorAll('.template-card[data-template]');
+  // Temporarily force tab to 'resume' for _tmcBuildHtml cache key
   var prevTab = _tmcTab;
   _tmcTab = 'resume';
-  var enhGrid = document.getElementById('enh_templateGrid');
-  if(enhGrid) {
-    enhGrid.querySelectorAll('.enh-template-card[data-template]').forEach(function(card) {
-      var key = card.getAttribute('data-template');
-      var previewEl = card.querySelector('.t-preview');
-      if(!previewEl) return;
-      var cardW = previewEl.offsetWidth || previewEl.parentElement.offsetWidth || 200;
-      var scale = (cardW / 860).toFixed(4);
-      previewEl.innerHTML = '<div class="t-preview-scaler" style="width:860px;transform:scale('+scale+')">' + _tmcBuildHtml(key) + '</div>';
-    });
-  }
+  cards.forEach(function(card) {
+    var key = card.getAttribute('data-template');
+    if(key === 'custom') return; // custom has its own placeholder
+    var previewEl = card.querySelector('.t-preview');
+    if(!previewEl) return;
+    var cardW = previewEl.offsetWidth || previewEl.parentElement.offsetWidth || 200;
+    var scale = (cardW / 860).toFixed(4);
+    var html = _tmcBuildHtml(key);
+    previewEl.innerHTML = '<div class="t-preview-scaler" style="width:860px;transform:scale('+scale+')">' + html + '</div>';
+  });
   _tmcTab = prevTab;
 }
 
@@ -3620,41 +3473,32 @@ function renderMatchScore(r) {
 }
 
 // ── PDF Export ─────────────────────────────────────────────────────────────
-function downloadResumePDF(e) {
+async function downloadResumePDF(e) {
   if (e) e.preventDefault();
   if (!tailoredRef) return;
-  var html = buildResumeHtml(tailoredRef, selectedTemplate);
-  var pdfName = ((tailoredRef.name||'Resume').replace(/\s+/g,'_')) + '_' + ((tailoredRef.targetRole||tailoredRef.summary||'Resume').split(' ').slice(0,3).join('_').replace(/[^a-zA-Z0-9_]/g,''));
-  var winContent = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
-    + '<title>' + pdfName + '</title>'
-    + '<style>'
-    + 'body{font-family:Calibri,Georgia,serif;font-size:10pt;line-height:1.45;color:#111;margin:0;padding:0;}'
-    + '.pv-name{font-size:22pt;font-weight:700;margin:0 0 5px;}'
-    + '.pv-contact{font-size:10pt;margin-bottom:4px;}'
-    + '.pv-loc{font-style:italic;font-size:10pt;margin-bottom:18px;}'
-    + '.pv-sec{font-weight:700;border-bottom:1.5px solid #111;margin:16px 0 7px;padding-bottom:3px;font-size:10.5pt;}'
-    + '.pv-para{text-align:justify;margin-bottom:10px;font-size:10pt;}'
-    + '.pv-grid2{display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;margin-bottom:8px;}'
-    + '.pv-comp{font-size:10pt;padding:1px 0;}'
-    + '.pv-role-hdr{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 3px;flex-wrap:wrap;gap:4px;}'
-    + '.pv-rtitle{font-weight:700;font-size:10.5pt;}'
-    + '.pv-rdates{font-style:italic;font-size:10pt;}'
-    + '.pv-ul{margin:0 0 6px 20px;padding:0;}'
-    + '.pv-ul li{font-size:10pt;margin-bottom:2px;text-align:justify;}'
-    + '.pv-tech{font-size:10pt;margin-bottom:4px;}'
-    + '.pv-edu{font-size:10pt;margin-bottom:5px;}'
-    + '.pv-proj{font-size:10pt;margin:4px 0;text-align:justify;}'
-    + '.pv-resp-lbl{font-weight:700;font-size:10pt;margin:7px 0 3px;}'
-    + '@page{margin:15mm;size:A4;}'
-    + '@media print{body{padding:0;margin:0;}html{-webkit-print-color-adjust:exact;}}'
-    + '</style></head>'
-    + '<body>' + html
-    + '</body></html>';
-  var printWin = window.open('', '_blank', 'width=850,height=1100');
-  printWin.document.write(winContent);
-  printWin.document.close();
-  printWin.focus();
-  setTimeout(function() { printWin.print(); printWin.close(); }, 600);
+  if (typeof html2pdf === 'undefined') { alert('PDF library not loaded yet — please wait a moment and try again.'); return; }
+  var baseName = ((tailoredRef.name||'Resume').replace(/\s+/g,'_')) + '_' + ((tailoredRef.targetRole||tailoredRef.summary||'Resume').split(' ').slice(0,3).join('_').replace(/[^a-zA-Z0-9_]/g,''));
+  var pdfName = baseName + '.pdf';
+  // Build an off-screen container with the resume HTML so popup blockers can't interfere
+  var container = document.createElement('div');
+  container.style.cssText = 'position:absolute;top:-99999px;left:0;width:816px;background:#fff;padding:52px 62px;font-family:Calibri,Georgia,serif;font-size:10pt;line-height:1.45;color:#111;box-sizing:border-box;';
+  container.innerHTML = buildResumeHtml(tailoredRef, selectedTemplate);
+  document.body.appendChild(container);
+  try {
+    var opt = {
+      margin:       [0.55, 0.65, 0.55, 0.65],
+      filename:     pdfName,
+      image:        { type:'jpeg', quality:0.97 },
+      html2canvas:  { scale:2, useCORS:true, allowTaint:true, letterRendering:true, scrollX:0, scrollY:0, windowWidth:816 },
+      jsPDF:        { unit:'in', format:'letter', orientation:'portrait' }
+    };
+    var blob = await html2pdf().set(opt).from(container).outputPdf('blob');
+    document.body.removeChild(container);
+    if (blob) { var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=pdfName; a.click(); }
+  } catch(err) {
+    if (container.parentNode) document.body.removeChild(container);
+    console.error('PDF error:', err);
+  }
 }
 
 // Hide PDF cards + CL preview when outputs are cleared
@@ -4483,11 +4327,6 @@ function useVaultAsResume() {
   if (dzIcon)    dzIcon.textContent = '🗄️';
   if (dzTitle)   dzTitle.textContent = 'Career Vault loaded';
 
-  // Progressive reveal: unlock job details section
-  document.getElementById('sn1') && (document.getElementById('sn1').classList.add('done'));
-  setStepDone(1);
-  if (currentStep <= 1) setTimeout(function() { goStep(2); }, 550);
-
   // Switch to the upload tab to show the badge
   switchUploadTab('upload');
 
@@ -4555,11 +4394,6 @@ async function usePortfolioAsResume() {
     if (dz)        dz.classList.add('loaded');
     if (dzIcon)    dzIcon.textContent = '🌐';
     if (dzTitle)   dzTitle.textContent = 'Portfolio loaded';
-
-    // Progressive reveal: unlock job details section
-    document.getElementById('sn1') && (document.getElementById('sn1').classList.add('done'));
-    setStepDone(1);
-    if (currentStep <= 1) setTimeout(function() { goStep(2); }, 550);
 
     // Also save URL to vault data for easy re-sync
     _vault.portfolioUrl = url;
