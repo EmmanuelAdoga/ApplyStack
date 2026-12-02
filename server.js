@@ -2019,6 +2019,17 @@ app.post('/api/jobs-search', requireAuth, async (req, res) => {
     const rdata = await rresp.json();
 
     let jobs = rdata.jobs || [];
+    // ── Keyword relevance filter: Remotive search is loose, so only keep
+    //    jobs whose TITLE contains at least one meaningful query keyword.
+    const stopWords = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as','is','are','be','was','were','that','this','it']);
+    const queryKeywords = query.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    if (queryKeywords.length > 0) {
+      const keyFiltered = jobs.filter(j => {
+        const t = (j.title || '').toLowerCase();
+        return queryKeywords.some(kw => t.includes(kw));
+      });
+      if (keyFiltered.length > 0) jobs = keyFiltered;
+    }
     if (location) {
       const ll = location.toLowerCase();
       const filtered = jobs.filter(j =>
