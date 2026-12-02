@@ -469,12 +469,20 @@ async function startSearch() {
     const relevantRaw = _kws.length > 0
       ? allRaw.filter(j => { const t = (j.title || '').toLowerCase(); return _kws.some(k => t.includes(k)); })
       : allRaw;
-    const rawJobs = (relevantRaw.length > 0 ? relevantRaw : allRaw).slice(0, maxApps * 3);
 
+    // No fallback — if 0 titles match, surface the problem instead of returning wrong jobs
+    if (_kws.length > 0 && relevantRaw.length === 0) {
+      log(`⚠ Found ${allRaw.length} jobs but none have "${keywords}" in the title. Try broader keywords or extend the date range.`, 'skip');
+      setStatus('idle', `No matching "${keywords}" jobs found`);
+      document.getElementById('btnSearch').disabled = false;
+      return;
+    }
+
+    const rawJobs = relevantRaw.slice(0, maxApps * 3);
     if (relevantRaw.length < allRaw.length)
       log(`Filtered ${allRaw.length - relevantRaw.length} irrelevant titles → ${rawJobs.length} matching "${keywords}"`, 'skip');
     else
-      log(`Found ${rawJobs.length} raw job listings`, 'info');
+      log(`Found ${rawJobs.length} job listings`, 'info');
 
     // 4. Filter by age
     const cutoff = new Date();
