@@ -3313,6 +3313,48 @@ app.get('/api/muse/candidate-profile', requireMuseAuth, async (req, res) => {
   }
 });
 
+// POST /api/ats-score  (Bearer token auth — used by autoapply.html)
+// Same logic as /api/muse/ats-score but authenticated via JWT instead of Muse key.
+// Body: { jd: string, resume: string }
+app.post('/api/ats-score', requireAuth, async (req, res) => {
+  try {
+    const { jd, resume } = req.body || {};
+    if (!jd || !resume) return res.status(400).json({ error: 'jd and resume are required' });
+    if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+
+    const systemPrompt = `You are an ATS (Applicant Tracking System) scoring engine.
+Given a job description and resume text, return ONLY valid JSON in this exact shape:
+{
+  "score": <integer 0-100>,
+  "matched": [<keywords found in both JD and resume>],
+  "missing": [<important JD keywords absent from resume>],
+  "verdict": "<one sentence summary>"
+}
+No markdown, no extra text — raw JSON only.`;
+
+    const userMsg = `JOB DESCRIPTION:\n${jd.slice(0, 4000)}\n\nRESUME:\n${resume.slice(0, 4000)}`;
+
+    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-haiku-20240307',
+        max_tokens: 512,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }],
+      }),
+    });
+    const aiData = await aiRes.json();
+    const raw = aiData.content?.[0]?.text || '{}';
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { parsed = { score: 0, matched: [], missing: [], verdict: raw }; }
+    res.json(parsed);
+  } catch (e) {
+    console.error('POST /api/ats-score error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // POST /api/muse/ats-score
 // Body: { jd: string, resume_text: string }
 // Returns: { score: number, matched: string[], missing: string[], verdict: string }

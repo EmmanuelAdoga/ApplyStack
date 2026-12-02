@@ -459,9 +459,22 @@ async function startSearch() {
     });
     if (!searchRes.ok) throw new Error('Job search failed — check your plan or try again.');
     const searchData = await searchRes.json();
-    const rawJobs = (searchData.jobs || searchData.results || []).slice(0, maxApps * 3);
+    const allRaw = (searchData.jobs || searchData.results || []);
 
-    log(`Found ${rawJobs.length} raw job listings`, 'info');
+    // ── Client-side title relevance filter ──────────────────────
+    // Strip stop words, then keep only jobs whose title contains
+    // at least one meaningful keyword from the search query.
+    const _stop = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as','is','are','be','was','were','that','this','it']);
+    const _kws  = keywords.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !_stop.has(w));
+    const relevantRaw = _kws.length > 0
+      ? allRaw.filter(j => { const t = (j.title || '').toLowerCase(); return _kws.some(k => t.includes(k)); })
+      : allRaw;
+    const rawJobs = (relevantRaw.length > 0 ? relevantRaw : allRaw).slice(0, maxApps * 3);
+
+    if (relevantRaw.length < allRaw.length)
+      log(`Filtered ${allRaw.length - relevantRaw.length} irrelevant titles → ${rawJobs.length} matching "${keywords}"`, 'skip');
+    else
+      log(`Found ${rawJobs.length} raw job listings`, 'info');
 
     // 4. Filter by age
     const cutoff = new Date();
@@ -500,11 +513,10 @@ async function startSearch() {
       let resumeHtml = null;
 
       try {
-        const scoreRes = await fetch(`${BACKEND}/api/muse/ats-score`, {
+        const scoreRes = await fetch(`${BACKEND}/api/ats-score`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
-                     'X-Muse-Key': localStorage.getItem('museKey') || '' },
-          body: JSON.stringify({ jd: rj.description || rj.jd || '', resume_text: profile ? JSON.stringify(profile) : '' })
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jd: rj.description || rj.jd || rj.snippet || '', resume: profile ? JSON.stringify(profile) : '' })
         });
         if (scoreRes.ok) {
           const sd = await scoreRes.json();
