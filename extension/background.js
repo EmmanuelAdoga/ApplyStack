@@ -64,6 +64,51 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // ── Auto-Apply: open job tab, inject apply command ────────────
+  if (msg.type === 'AUTO_APPLY') {
+    const { job } = msg;
+    if (!job || !job.url) {
+      sendResponse({ ok: false, reason: 'No job URL' });
+      return true;
+    }
+
+    // Open job URL in a new tab, then send AUTO_APPLY to content script
+    chrome.tabs.create({ url: job.url, active: false }, async (tab) => {
+      // Wait for the tab to fully load
+      const waitForLoad = (tabId) => new Promise((resolve) => {
+        chrome.tabs.onUpdated.addListener(function listener(id, info) {
+          if (id === tabId && info.status === 'complete') {
+            chrome.tabs.onUpdated.removeListener(listener);
+            resolve();
+          }
+        });
+      });
+
+      await waitForLoad(tab.id);
+      await new Promise(r => setTimeout(r, 1500)); // let JS render
+
+      // Send the apply command to the content script on that tab
+      chrome.tabs.sendMessage(tab.id, { type: 'AUTO_APPLY', job }, (resp) => {
+        if (chrome.runtime.lastError) {
+          sendResponse({ ok: false, reason: chrome.runtime.lastError.message });
+        } else {
+          sendResponse(resp || { ok: false, reason: 'No response from content script' });
+        }
+        // Close the tab after applying (or leave open on failure)
+        if (resp && resp.ok) {
+          setTimeout(() => chrome.tabs.remove(tab.id), 2000);
+        }
+      });
+    });
+    return true; // async
+  }
+
+  // ── Ping (used by autoapply.html to check extension is live) ──
+  if (msg.type === 'ping') {
+    sendResponse({ ok: true, version: '1.0' });
+    return true;
+  }
+
   return false;
 });
 

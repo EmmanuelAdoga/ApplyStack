@@ -279,4 +279,85 @@
       t = setTimeout(() => fn(...args), delay);
     };
   }
+
+  // ── Auto-Apply listener ──────────────────────────────────────
+  // Receives AUTO_APPLY messages from autoapply.html via the
+  // background service worker. Navigates to the job URL and
+  // attempts to click Easy Apply / Apply buttons automatically.
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type !== 'AUTO_APPLY') return false;
+
+    const { job } = msg;
+    if (!job || !job.url) {
+      sendResponse({ ok: false, reason: 'No job URL' });
+      return true;
+    }
+
+    // If we're already on the job page, attempt apply
+    const onPage = location.href.includes(job.url) || job.url.includes(location.hostname);
+    if (onPage) {
+      attemptApply(job).then(result => sendResponse(result));
+      return true; // async
+    }
+
+    // Otherwise open the job URL in a new tab (background will handle it)
+    sendResponse({ ok: false, reason: 'Navigate needed', url: job.url });
+    return true;
+  });
+
+  async function attemptApply(job) {
+    const host = location.hostname;
+
+    // ── LinkedIn Easy Apply ──────────────────────────────────
+    if (host.includes('linkedin.com')) {
+      const easyApplyBtn = document.querySelector(
+        'button.jobs-apply-button, button[aria-label*="Easy Apply"], .jobs-s-apply button'
+      );
+      if (easyApplyBtn) {
+        easyApplyBtn.click();
+        await sleep(1200);
+        // Click through multi-step modal — just submit if possible
+        const submitBtn = document.querySelector(
+          'button[aria-label*="Submit application"], footer button.artdeco-button--primary'
+        );
+        if (submitBtn) {
+          submitBtn.click();
+          await sleep(800);
+          showToast('⚡ ApplyStack: Applied via Easy Apply!');
+          return { ok: true, method: 'linkedin-easy-apply' };
+        }
+        // Multi-step — notify user
+        showToast('⚡ ApplyStack: Easy Apply opened — please complete the form');
+        return { ok: false, reason: 'multi-step-modal' };
+      }
+    }
+
+    // ── Indeed Apply ─────────────────────────────────────────
+    if (host.includes('indeed.com')) {
+      const indeedBtn = document.querySelector(
+        'button#indeedApplyButton, a[id*="applyButton"], .jobsearch-IndeedApplyButton-newDesign'
+      );
+      if (indeedBtn) {
+        indeedBtn.click();
+        await sleep(1000);
+        showToast('⚡ ApplyStack: Indeed Apply opened — please complete the form');
+        return { ok: false, reason: 'indeed-external-form' };
+      }
+    }
+
+    // ── Generic: look for any Apply button ───────────────────
+    const genericBtn = document.querySelector(
+      'a[href*="apply"], button[class*="apply"], [data-testid*="apply"]'
+    );
+    if (genericBtn) {
+      genericBtn.click();
+      await sleep(800);
+      showToast('⚡ ApplyStack: Apply clicked — please complete the form');
+      return { ok: false, reason: 'generic-apply-opened' };
+    }
+
+    return { ok: false, reason: 'no-apply-button-found' };
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 })();
