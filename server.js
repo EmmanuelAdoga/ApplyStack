@@ -171,6 +171,43 @@ const pool = new Pool({
     );
   `);
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS muse_api_keys_user_idx ON muse_api_keys(user_id);`);
+
+  // ── ApplyAgent tables ─────────────────────────────────────────
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS agent_configs (
+      id           SERIAL PRIMARY KEY,
+      user_id      INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      job_title    TEXT NOT NULL DEFAULT '',
+      location     TEXT,
+      min_ats      INTEGER NOT NULL DEFAULT 65,
+      max_days     INTEGER NOT NULL DEFAULT 7,
+      schedule     TEXT NOT NULL DEFAULT 'daily',
+      active       BOOLEAN NOT NULL DEFAULT false,
+      notify_email TEXT,
+      last_run_at  TIMESTAMPTZ,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS agent_queue (
+      id                TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      company           TEXT NOT NULL,
+      role              TEXT NOT NULL,
+      job_url           TEXT,
+      location          TEXT,
+      jd                TEXT,
+      ats_score         INTEGER,
+      resume_html       TEXT,
+      cover_letter_html TEXT,
+      status            TEXT NOT NULL DEFAULT 'pending',
+      pin_question      TEXT,
+      found_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      reviewed_at       TIMESTAMPTZ,
+      notes             TEXT
+    );
+  `);
   console.log('Database ready.');
 })().catch(err => { console.error('DB init error:', err); process.exit(1); });
 
@@ -3558,5 +3595,200 @@ function safeUser(u) {
     referral_credits:    u.referral_credits || 0,
   };
 }
+
+// ══════════════════════════════════════════════════════════════
+//  APPLY AGENT — Autonomous job search, score, build & notify
+// ══════════════════════════════════════════════════════════════
+
+// ── Nodemailer (Gmail) setup ──────────────────────────────────
+let agentMailer = null;
+try {
+  const nodemailer = require('nodemailer');
+  if (process.env.GMAIL_USER && process.env.GMAIL_PASS) {
+    agentMailer = nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_PASS },
+    });
+    console.log('ApplyAgent mailer ready (Gmail)');
+  }
+} catch(e) { console.warn('nodemailer not installed — agent emails disabled'); }
+
+async function sendAgentEmail(to, subject, html) {
+  if (!agentMailer) return false;
+  try {
+    await agentMailer.sendMail({
+      from: `"ApplyAgent 🤖" <${process.env.GMAIL_USER}>`,
+      to, subject, html,
+    });
+    return true;
+  } catch(e) { console.error('Agent email error:', e.message); return false; }
+}
+
+// ── Agent loop ────────────────────────────────────────────────
+async function runAgentForUser(userId) {
+  try {
+    const cfgRow = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1 AND active=true`, [userId]);
+    if (!cfgRow.rows.length) return { skipped: true, reason: 'no active config' };
+    const cfg = cfgRow.rows[0];
+    const userRow = await pool.query(`SELECT * FROM users WHERE id=$1`, [userId]);
+    if (!userRow.rows.length) return { skipped: true, reason: 'user not found' };
+    const user = userRow.rows[0];
+    const vault = user.career_vault;
+    if (!vault) return { skipped: true, reason: 'no career vault' };
+
+    const queuedRows = await pool.query(
+      `SELECT job_url, company, role FROM agent_queue WHERE user_id=$1 AND found_at > NOW() - INTERVAL '30 days'`, [userId]);
+    const appliedRows = await pool.query(
+      `SELECT job_url, company, role FROM job_applications WHERE user_id=$1`, [userId]);
+    const seenKeys = new Set([
+      ...queuedRows.rows.map(r => `${(r.company||'').toLowerCase()}|${(r.role||'').toLowerCase()}`),
+      ...appliedRows.rows.map(r => `${(r.company||'').toLowerCase()}|${(r.role||'').toLowerCase()}`),
+    ]);
+
+    const serperKey = process.env.SERPER_API_KEY;
+    let rawJobs = [];
+    if (serperKey) {
+      try {
+        const q = cfg.job_title + (cfg.location ? ' ' + cfg.location : '');
+        const sresp = await fetch('https://google.serper.dev/jobs', {
+          method: 'POST',
+          headers: { 'X-API-KEY': serperKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q, num: 20, datePosted: 'week' }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (sresp.ok) {
+          const sd = await sresp.json();
+          rawJobs = (sd.jobs || []).map(j => ({
+            title: j.title, company: j.company || j.companyName,
+            location: j.location, applyUrl: j.applyOptions?.[0]?.link || j.jobProviders?.[0]?.url || '',
+            description: (j.description || j.snippet || '').slice(0, 1000),
+          }));
+        }
+      } catch(e) { console.error('Agent Serper error:', e.message); }
+    }
+
+    const stopWords = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as']);
+    const kws = cfg.job_title.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    if (kws.length > 0) rawJobs = rawJobs.filter(j => kws.some(k => (j.title||'').toLowerCase().includes(k)));
+    rawJobs = rawJobs.filter(j => {
+      const k = `${(j.company||'').toLowerCase()}|${(j.title||'').toLowerCase()}`;
+      return !seenKeys.has(k);
+    });
+
+    if (rawJobs.length === 0) {
+      await pool.query(`UPDATE agent_configs SET last_run_at=NOW() WHERE user_id=$1`, [userId]);
+      return { found: 0, queued: 0 };
+    }
+
+    const queued = [];
+    const resumeText = JSON.stringify(vault);
+
+    for (const job of rawJobs.slice(0, 10)) {
+      let atsScore = null, resumeHtml = null, coverHtml = null;
+      if (CLAUDE_KEY && job.description) {
+        try {
+          const scoreRes = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 256,
+              system: 'Return ONLY valid JSON: {"score":<0-100>}',
+              messages: [{ role: 'user', content: `JD:\n${job.description.slice(0,2000)}\n\nRESUME:\n${resumeText.slice(0,2000)}` }] }),
+            signal: AbortSignal.timeout(15000),
+          });
+          if (scoreRes.ok) { const sd = await scoreRes.json(); const p = JSON.parse(sd.content?.[0]?.text||'{}'); atsScore = p.score??null; }
+        } catch(e) {}
+        if (atsScore !== null && atsScore < cfg.min_ats) continue;
+        try {
+          const rRes = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 2000,
+              system: 'You are a professional resume writer. Given a career profile and job description, produce a tailored one-page resume in clean HTML. Front-load experience bullets with keywords from the JD. Return HTML only.',
+              messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,3000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,2000)}` }] }),
+            signal: AbortSignal.timeout(25000),
+          });
+          if (rRes.ok) { const rd = await rRes.json(); resumeHtml = rd.content?.[0]?.text||null; }
+        } catch(e) {}
+        try {
+          const clRes = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 800,
+              system: 'You are a professional cover letter writer. Write a concise tailored cover letter (3 paragraphs) based on the profile and job. Return plain HTML only.',
+              messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,2000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,1500)}` }] }),
+            signal: AbortSignal.timeout(20000),
+          });
+          if (clRes.ok) { const cld = await clRes.json(); coverHtml = cld.content?.[0]?.text||null; }
+        } catch(e) {}
+      }
+      const qId = crypto.randomUUID();
+      await pool.query(
+        `INSERT INTO agent_queue (id,user_id,company,role,job_url,location,jd,ats_score,resume_html,cover_letter_html,status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending')`,
+        [qId,userId,job.company||'Unknown',job.title,job.applyUrl||null,job.location||null,job.description||null,atsScore,resumeHtml,coverHtml]
+      );
+      queued.push({ id:qId, company:job.company, role:job.title, atsScore, applyUrl:job.applyUrl });
+      seenKeys.add(`${(job.company||'').toLowerCase()}|${(job.title||'').toLowerCase()}`);
+    }
+
+    await pool.query(`UPDATE agent_configs SET last_run_at=NOW() WHERE user_id=$1`, [userId]);
+
+    if (queued.length > 0) {
+      const notifyEmail = cfg.notify_email || user.email;
+      const jobRows = queued.map(j => `<tr><td style="padding:10px;border-bottom:1px solid #e2e8f0;"><strong>${j.role}</strong><br><span style="color:#64748b;">${j.company}</span></td><td style="padding:10px;text-align:center;border-bottom:1px solid #e2e8f0;"><span style="background:${j.atsScore>=75?'#dcfce7':'#fffbeb'};color:${j.atsScore>=75?'#166534':'#854d0e'};padding:3px 10px;border-radius:50px;font-size:13px;font-weight:700;">${j.atsScore!=null?j.atsScore+'%':'—'}</span></td><td style="padding:10px;text-align:center;border-bottom:1px solid #e2e8f0;"><a href="${process.env.APP_URL||'https://tailorcv-onb9.onrender.com'}/agent.html" style="background:#4f6ef7;color:#fff;padding:6px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:700;">Review</a></td></tr>`).join('');
+      const emailHtml = `<div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;"><div style="background:linear-gradient(135deg,#1e3a5f,#4f6ef7);padding:24px;border-radius:12px;margin-bottom:24px;"><h1 style="color:#fff;margin:0;">🤖 ApplyAgent Daily Digest</h1><p style="color:rgba(255,255,255,0.8);margin:8px 0 0;">Found <strong>${queued.length} new ${cfg.job_title} job${queued.length>1?'s':''}</strong></p></div><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;"><thead><tr style="background:#f1f5f9;"><th style="padding:10px;text-align:left;font-size:12px;color:#64748b;">Job</th><th style="padding:10px;text-align:center;font-size:12px;color:#64748b;">ATS</th><th style="padding:10px;text-align:center;font-size:12px;color:#64748b;">Action</th></tr></thead><tbody>${jobRows}</tbody></table><div style="text-align:center;margin-top:20px;"><a href="${process.env.APP_URL||'https://tailorcv-onb9.onrender.com'}/agent.html" style="background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;padding:14px 32px;border-radius:50px;text-decoration:none;font-weight:700;">Open ApplyAgent →</a></div></div>`;
+      await sendAgentEmail(notifyEmail, `🤖 ApplyAgent found ${queued.length} ${cfg.job_title} job${queued.length>1?'s':''}`, emailHtml);
+    }
+    return { found: rawJobs.length, queued: queued.length };
+  } catch(e) { console.error('runAgentForUser error:', e); return { error: e.message }; }
+}
+
+setInterval(async () => {
+  try {
+    const rows = await pool.query(`SELECT user_id FROM agent_configs WHERE active=true AND (last_run_at IS NULL OR last_run_at < NOW() - INTERVAL '23 hours')`);
+    for (const row of rows.rows) {
+      console.log(`Agent: running for user ${row.user_id}`);
+      const result = await runAgentForUser(row.user_id);
+      console.log(`Agent: user ${row.user_id} →`, result);
+    }
+  } catch(e) { console.error('Agent scheduler error:', e.message); }
+}, 60 * 60 * 1000);
+
+app.get('/api/agent/config', requireAuth, async (req, res) => {
+  const r = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1`, [req.user.id]);
+  res.json(r.rows[0] || null);
+});
+
+app.post('/api/agent/config', requireAuth, async (req, res) => {
+  const { job_title, location, min_ats, max_days, schedule, active, notify_email } = req.body || {};
+  await pool.query(`INSERT INTO agent_configs (user_id,job_title,location,min_ats,max_days,schedule,active,notify_email,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW()) ON CONFLICT (user_id) DO UPDATE SET job_title=$2,location=$3,min_ats=$4,max_days=$5,schedule=$6,active=$7,notify_email=$8,updated_at=NOW()`,
+    [req.user.id, job_title||'', location||null, min_ats||65, max_days||7, schedule||'daily', active||false, notify_email||null]);
+  const r = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1`, [req.user.id]);
+  res.json(r.rows[0]);
+});
+
+app.get('/api/agent/queue', requireAuth, async (req, res) => {
+  const r = await pool.query(`SELECT id,company,role,job_url,location,ats_score,status,pin_question,found_at,resume_html,cover_letter_html FROM agent_queue WHERE user_id=$1 AND status=$2 ORDER BY found_at DESC LIMIT 50`, [req.user.id, req.query.status||'pending']);
+  res.json({ items: r.rows });
+});
+
+app.post('/api/agent/approve/:id', requireAuth, async (req, res) => {
+  const r = await pool.query(`UPDATE agent_queue SET status='approved',reviewed_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING *`, [req.params.id, req.user.id]);
+  if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
+  const job = r.rows[0];
+  const appId = crypto.randomUUID();
+  await pool.query(`INSERT INTO job_applications (id,user_id,company,role,date,status,application_method,job_url,ats_score,jd,resume_file_name,resume_file_data,cover_letter_file_name,cover_letter_file_data) VALUES ($1,$2,$3,$4,$5,'Applied','ApplyAgent',$6,$7,$8,$9,$10,$11,$12)`,
+    [appId,req.user.id,job.company,job.role,new Date().toISOString().slice(0,10),job.job_url||null,job.ats_score||null,job.jd||null,job.resume_html?'agent-resume.html':null,job.resume_html||null,job.cover_letter_html?'agent-cover-letter.html':null,job.cover_letter_html||null]).catch(()=>{});
+  res.json({ ok: true });
+});
+
+app.post('/api/agent/reject/:id', requireAuth, async (req, res) => {
+  await pool.query(`UPDATE agent_queue SET status='rejected',reviewed_at=NOW(),notes=$3 WHERE id=$1 AND user_id=$2`, [req.params.id, req.user.id, req.body?.notes||null]);
+  res.json({ ok: true });
+});
+
+app.post('/api/agent/run', requireAuth, async (req, res) => {
+  res.json(await runAgentForUser(req.user.id));
+});
 
 app.listen(PORT, () => console.log(`ApplyStack running on port ${PORT}`));

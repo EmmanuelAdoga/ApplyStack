@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ApplyStack | ApplyAgent</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --navy:#1a2744;--indigo:#4f6ef7;--indigo2:#3a5ce4;--purple:#7c3aed;
+      --gray50:#f8fafc;--gray100:#f1f5f9;--gray200:#e2e8f0;
+      --gray400:#94a3b8;--gray600:#475569;--gray800:#1e293b;
+      --green:#166534;--green-bg:#dcfce7;--green-bd:#86efac;
+      --red:#991b1b;--red-bg:#fef2f2;--amber:#92400e;--amber-bg:#fffbeb;
+      --radius:12px;
+    }
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--gray50);color:var(--gray800);min-height:100vh}
+
+    /* Nav */
+    nav{background:#fff;border-bottom:1px solid var(--gray200);padding:14px 28px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+    .logo{font-size:1.3rem;font-weight:900;color:var(--navy);text-decoration:none}
+    .logo span{color:var(--indigo)}
+    .nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+    .nav-link{font-size:.9rem;color:var(--gray600);text-decoration:none;font-weight:500;padding:6px 10px;border-radius:8px}
+    .nav-link:hover{background:var(--gray100)}
+    .nav-link.active{color:var(--indigo);font-weight:700}
+    .btn-nav{padding:9px 20px;background:var(--indigo);color:#fff;border-radius:50px;font-size:.88rem;font-weight:700;text-decoration:none}
+    #navUser{font-size:.88rem;color:var(--gray600);font-weight:600}
+
+    main{max-width:1100px;margin:0 auto;padding:36px 20px 100px}
+
+    /* Page header */
+    .page-hdr{margin-bottom:32px}
+    .page-title{font-size:1.9rem;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:12px}
+    .badge{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;font-size:.7rem;font-weight:800;padding:3px 10px;border-radius:50px;letter-spacing:.06em;text-transform:uppercase}
+    .page-sub{font-size:.95rem;color:var(--gray600);margin-top:6px;line-height:1.6}
+
+    /* Layout */
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start}
+    @media(max-width:800px){.layout{grid-template-columns:1fr}}
+
+    /* Card */
+    .card{background:#fff;border:1px solid var(--gray200);border-radius:16px;padding:24px;margin-bottom:16px}
+    .card-title{font-size:1rem;font-weight:800;color:var(--navy);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+    /* Agent status banner */
+    .agent-banner{padding:16px 20px;border-radius:12px;display:flex;align-items:center;gap:14px;margin-bottom:20px;border:1.5px solid}
+    .banner-active{background:#f0fdf4;border-color:var(--green-bd);color:var(--green)}
+    .banner-inactive{background:var(--gray100);border-color:var(--gray200);color:var(--gray600)}
+    .banner-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .dot-active{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);animation:pulse 2s infinite}
+    .dot-inactive{background:var(--gray400)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .banner-text{flex:1}
+    .banner-label{font-weight:800;font-size:.95rem}
+    .banner-sub{font-size:.82rem;opacity:.8;margin-top:2px}
+
+    /* Toggle switch */
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .toggle-label{font-size:.9rem;font-weight:700;color:var(--gray800)}
+    .toggle{position:relative;width:48px;height:26px}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--gray200);border-radius:50px;transition:.3s}
+    .slider:before{position:absolute;content:'';height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+    input:checked+.slider{background:var(--indigo)}
+    input:checked+.slider:before{transform:translateX(22px)}
+
+    /* Form */
+    .form-group{margin-bottom:14px}
+    label{display:block;font-size:.82rem;font-weight:700;color:var(--gray600);margin-bottom:5px}
+    input,select{width:100%;padding:10px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.9rem;font-family:inherit;outline:none;background:#fff;color:var(--gray800);transition:border-color .15s}
+    input:focus,select:focus{border-color:var(--indigo)}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .slider-wrap{display:flex;align-items:center;gap:10px}
+    .slider-wrap input[type=range]{flex:1;accent-color:var(--indigo);padding:0;border:none;background:none}
+    .slider-val{font-size:.88rem;font-weight:800;color:var(--indigo);min-width:30px;text-align:right}
+
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 20px;border:none;border-radius:var(--radius);font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s}
+    .btn-primary{background:var(--indigo);color:#fff;width:100%}
+    .btn-primary:hover:not(:disabled){background:var(--indigo2)}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+    .btn-gradient{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;width:100%;margin-top:10px}
+    .btn-gradient:hover:not(:disabled){opacity:.88}
+    .btn-sm{padding:7px 14px;font-size:.82rem}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-green:hover{background:#15803d}
+    .btn-red{background:#dc2626;color:#fff}
+    .btn-red:hover{background:#b91c1c}
+    .btn-ghost{background:var(--gray100);color:var(--gray800);border:1.5px solid var(--gray200)}
+    .btn-ghost:hover{border-color:var(--indigo);color:var(--indigo)}
+
+    /* Stats */
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+    .stat{background:#fff;border:1px solid var(--gray200);border-radius:12px;padding:16px;text-align:center}
+    .stat-num{font-size:1.8rem;font-weight:900;color:var(--navy)}
+    .stat-label{font-size:.75rem;font-weight:700;color:var(--gray400);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+
+    /* Tabs */
+    .tabs{display:flex;gap:4px;background:var(--gray100);padding:4px;border-radius:10px;margin-bottom:20px}
+    .tab{flex:1;padding:8px;text-align:center;font-size:.85rem;font-weight:700;color:var(--gray600);border-radius:7px;cursor:pointer;border:none;background:none;font-family:inherit;transition:all .15s}
+    .tab.active{background:#fff;color:var(--indigo);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+    /* Job card */
+    .job-card{background:#fff;border:1.5px solid var(--gray200);border-radius:14px;padding:18px;margin-bottom:12px;transition:all .15s}
+    .job-card:hover{border-color:var(--indigo);box-shadow:0 4px 12px rgba(79,110,247,.08)}
+    .job-card.approved{border-color:var(--green-bd);background:#f0fdf4}
+    .job-card.rejected{opacity:.6}
+    .job-top{display:flex;align-items:flex-start;gap:12px}
+    .job-logo{width:42px;height:42px;border-radius:10px;background:var(--gray100);border:1px solid var(--gray200);display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;color:var(--indigo);flex-shrink:0}
+    .job-info{flex:1;min-width:0}
+    .job-title{font-size:1rem;font-weight:800;color:var(--navy)}
+    .job-company{font-size:.88rem;color:var(--gray600);margin-top:2px}
+    .job-meta{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+    .pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;font-size:.75rem;font-weight:700}
+    .pill-blue{background:var(--gray100);color:var(--gray600)}
+    .pill-green{background:var(--green-bg);color:var(--green)}
+    .pill-amber{background:var(--amber-bg);color:var(--amber)}
+    .pill-red{background:var(--red-bg);color:var(--red)}
+    .job-actions{display:flex;gap:8px;margin-top:14px}
+    .job-preview{margin-top:12px;border-top:1px solid var(--gray200);padding-top:12px;display:none}
+    .job-preview.show{display:block}
+    .preview-tabs{display:flex;gap:6px;margin-bottom:10px}
+    .preview-tab{padding:5px 12px;border-radius:6px;font-size:.8rem;font-weight:700;cursor:pointer;border:1.5px solid var(--gray200);background:#fff;color:var(--gray600);font-family:inherit}
+    .preview-tab.active{border-color:var(--indigo);color:var(--indigo);background:rgba(79,110,247,.06)}
+    .preview-content{background:var(--gray50);border-radius:8px;padding:14px;font-size:.82rem;line-height:1.6;max-height:300px;overflow-y:auto;border:1px solid var(--gray200)}
+
+    /* Empty state */
+    .empty{text-align:center;padding:60px 20px;color:var(--gray400)}
+    .empty-icon{font-size:3rem;margin-bottom:12px}
+    .empty-title{font-size:1.1rem;font-weight:700;color:var(--gray600);margin-bottom:6px}
+    .empty-sub{font-size:.88rem;line-height:1.6}
+
+    /* Log */
+    .log-box{background:#0f172a;border-radius:10px;padding:14px;font-family:'SF Mono',monospace;font-size:.78rem;color:#94a3b8;max-height:160px;overflow-y:auto;line-height:1.7}
+    .log-info{color:#7dd3fc}
+    .log-ok{color:#86efac}
+    .log-warn{color:#fbbf24}
+
+    /* Spinner */
+    .spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/app.html" class="logo">Apply<span>Stack</span></a>
+  <div class="nav-right">
+    <a href="/app.html" class="nav-link">Build Resume</a>
+    <a href="/tracker.html" class="nav-link">Tracker</a>
+    <a href="/autoapply.html" class="nav-link">Auto-Apply</a>
+    <a href="/agent.html" class="nav-link active">🤖 ApplyAgent</a>
+    <span id="navUser"></span>
+    <a href="/app.html" class="btn-nav">Build Resume →</a>
+  </div>
+</nav>
+
+<main>
+  <div class="page-hdr">
+    <div class="page-title">🤖 ApplyAgent <span class="badge">BETA</span></div>
+    <div class="page-sub">Your autonomous job application agent — finds matching roles, tailors resumes &amp; cover letters, and waits for your approval before applying.</div>
+  </div>
+
+  <div class="layout">
+    <!-- Left: Config -->
+    <div>
+      <!-- Status banner -->
+      <div id="agentBanner" class="agent-banner banner-inactive">
+        <div id="bannerDot" class="banner-dot dot-inactive"></div>
+        <div class="banner-text">
+          <div id="bannerLabel" class="banner-label">Agent Inactive</div>
+          <div id="bannerSub" class="banner-sub">Configure and activate below</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Agent Configuration</div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">Agent Active</span>
+          <label class="toggle">
+            <input type="checkbox" id="agentActive" onchange="saveConfig()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label>Job Title / Keywords</label>
+          <input id="cfgTitle" type="text" placeholder="e.g. Business Analyst" oninput="debounceSave()"/>
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input id="cfgLocation" type="text" placeholder="e.g. Calgary, AB or Remote Canada" oninput="debounceSave()"/>
+        </div>
+        <div class="row2">
+          <div class="form-group">
+            <label>Min ATS Score</label>
+            <div class="slider-wrap">
+              <input type="range" id="cfgAts" min="0" max="100" value="65" oninput="document.getElementById('cfgAtsVal').textContent=this.value" onchange="debounceSave()"/>
+              <span class="slider-val" id="cfgAtsVal">65</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Max Job Age</label>
+            <select id="cfgDays" onchange="debounceSave()">
+              <option value="3">Last 3 days</option>
+              <option value="7" selected>Last 7 days</option>
+              <option value="14">Last 14 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Schedule</label>
+          <select id="cfgSchedule" onchange="debounceSave()">
+            <option value="daily">Daily (every morning)</option>
+            <option value="weekdays">Weekdays only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Notify Email (optional)</label>
+          <input id="cfgEmail" type="email" placeholder="Defaults to your account email" oninput="debounceSave()"/>
+        </div>
+
+        <button class="btn btn-gradient" onclick="runNow()" id="btnRunNow">
+          ▶ Run Agent Now
+        </button>
+      </div>
+
+      <!-- Activity log -->
+      <div class="card">
+        <div class="card-title">📋 Activity Log</div>
+        <div class="log-box" id="logBox">
+          <span class="log-info">Waiting for agent to run…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Queue -->
+    <div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-num" id="statPending">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="statApproved">—</div>
+          <div class="stat-label">Approved</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num" id="statRejected">—</div>
+          <div class="stat-label">Rejected</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('pending',this)">⏳ Pending Review</button>
+        <button class="tab" onclick="switchTab('approved',this)">✅ Approved</button>
+        <button class="tab" onclick="switchTab('rejected',this)">❌ Rejected</button>
+      </div>
+
+      <div id="queueContainer">
+        <div class="empty">
+          <div class="empty-icon">🤖</div>
+          <div class="empty-title">No jobs in queue yet</div>
+          <div class="empty-sub">Configure your agent and click "Run Agent Now" to find matching jobs.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+'use strict';
+const BACKEND = 'https://tailorcv-onb9.onrender.com';
+let token = localStorage.getItem('tc_token') || '';
+let currentTab = 'pending';
+let saveTimer = null;
+
+// ── Auth guard ────────────────────────────────────────────────
+(async () => {
+  if (!token) { window.location.href = '/auth.html'; return; }
+  const r = await fetch(`${BACKEND}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) { window.location.href = '/auth.html'; return; }
+  const data = await r.json();
+  const user = data.user || data;
+  document.getElementById('navUser').textContent = (user.email || '').split('@')[0];
+  loadConfig();
+  loadQueue();
+})();
+
+// ── Load config ───────────────────────────────────────────────
+async function loadConfig() {
+  const r = await fetch(`${BACKEND}/api/agent/config`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) return;
+  const cfg = await r.json();
+  if (!cfg) return;
+  document.getElementById('cfgTitle').value     = cfg.job_title || '';
+  document.getElementById('cfgLocation').value  = cfg.location || '';
+  document.getElementById('cfgAts').value       = cfg.min_ats || 65;
+  document.getElementById('cfgAtsVal').textContent = cfg.min_ats || 65;
+  document.getElementById('cfgDays').value      = cfg.max_days || 7;
+  document.getElementById('cfgSchedule').value  = cfg.schedule || 'daily';
+  document.getElementById('cfgEmail').value     = cfg.notify_email || '';
+  document.getElementById('agentActive').checked = cfg.active || false;
+  updateBanner(cfg.active, cfg.last_run_at);
+}
+
+async function saveConfig() {
+  const payload = {
+    job_title:    document.getElementById('cfgTitle').value.trim(),
+    location:     document.getElementById('cfgLocation').value.trim() || null,
+    min_ats:      parseInt(document.getElementById('cfgAts').value),
+    max_days:     parseInt(document.getElementById('cfgDays').value),
+    schedule:     document.getElementById('cfgSchedule').value,
+    active:       document.getElementById('agentActive').checked,
+    notify_email: document.getElementById('cfgEmail').value.trim() || null,
+  };
+  await fetch(`${BACKEND}/api/agent/config`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  updateBanner(payload.active, null);
+}
+
+function debounceSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveConfig, 800);
+}
+
+function updateBanner(active, lastRun) {
+  const banner = document.getElementById('agentBanner');
+  const dot    = document.getElementById('bannerDot');
+  const label  = document.getElementById('bannerLabel');
+  const sub    = document.getElementById('bannerSub');
+  if (active) {
+    banner.className = 'agent-banner banner-active';
+    dot.className    = 'banner-dot dot-active';
+    label.textContent = 'Agent Active';
+    sub.textContent   = lastRun ? `Last run: ${new Date(lastRun).toLocaleString()}` : 'Runs every morning';
+  } else {
+    banner.className = 'agent-banner banner-inactive';
+    dot.className    = 'banner-dot dot-inactive';
+    label.textContent = 'Agent Inactive';
+    sub.textContent   = 'Toggle on to activate';
+  }
+}
+
+// ── Run now ───────────────────────────────────────────────────
+async function runNow() {
+  const btn = document.getElementById('btnRunNow');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Agent Running…';
+  logLine('Agent starting — searching for jobs…', 'info');
+
+  try {
+    const r = await fetch(`${BACKEND}/api/agent/run`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    });
+    const data = await r.json();
+    if (data.error)   logLine(`Error: ${data.error}`, 'warn');
+    else if (data.skipped) logLine(`Skipped: ${data.reason}`, 'warn');
+    else {
+      logLine(`Found ${data.found} matching jobs`, 'info');
+      logLine(`Queued ${data.queued} for your review`, 'ok');
+      if (data.queued > 0) loadQueue();
+    }
+  } catch(e) {
+    logLine(`Error: ${e.message}`, 'warn');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '▶ Run Agent Now';
+}
+
+// ── Load queue ────────────────────────────────────────────────
+async function loadQueue() {
+  const r = await fetch(`${BACKEND}/api/agent/queue?status=${currentTab}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (!r.ok) return;
+  const data = await r.json();
+  renderQueue(data.items || []);
+
+  // Also load counts for other tabs
+  ['pending','approved','rejected'].forEach(async s => {
+    const cr = await fetch(`${BACKEND}/api/agent/queue?status=${s}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (cr.ok) {
+      const cd = await cr.json();
+      const el = document.getElementById(`stat${s.charAt(0).toUpperCase()+s.slice(1)}`);
+      if (el) el.textContent = (cd.items||[]).length;
+    }
+  });
+}
+
+function renderQueue(items) {
+  const container = document.getElementById('queueContainer');
+  if (!items.length) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">${currentTab==='pending'?'⏳':currentTab==='approved'?'✅':'❌'}</div>
+        <div class="empty-title">No ${currentTab} jobs</div>
+        <div class="empty-sub">${currentTab==='pending'?'Run the agent to find new matching jobs.':'Nothing here yet.'}</div>
+      </div>`;
+    return;
+  }
+  container.innerHTML = items.map(job => jobCard(job)).join('');
+}
+
+function jobCard(job) {
+  const initials = (job.company||'?').slice(0,2).toUpperCase();
+  const score = job.ats_score;
+  const scoreClass = score>=75?'pill-green':score>=60?'pill-amber':'pill-red';
+  const scoreLabel = score!=null ? score+'% ATS' : 'ATS —';
+  const statusBadge = job.status==='approved' ? '<span class="pill pill-green">✅ Approved</span>' :
+                      job.status==='rejected'  ? '<span class="pill pill-red">❌ Rejected</span>' :
+                      '<span class="pill pill-blue">⏳ Pending</span>';
+
+  const actions = job.status==='pending' ? `
+    <button class="btn btn-green btn-sm" onclick="approve('${job.id}',this)">✅ Approve & Log</button>
+    <button class="btn btn-red btn-sm" onclick="reject('${job.id}',this)">❌ Skip</button>
+    ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
+    <button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>
+  ` : `
+    ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
+    ${(job.resume_html||job.cover_letter_html) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}
+  `;
+
+  const hasResume = !!job.resume_html;
+  const hasCL = !!job.cover_letter_html;
+  const previewSection = (hasResume||hasCL) ? `
+    <div class="job-preview" id="preview-${job.id}">
+      <div class="preview-tabs">
+        ${hasResume ? `<button class="preview-tab active" onclick="showPreviewTab('${job.id}','resume',this)">📄 Resume</button>` : ''}
+        ${hasCL ? `<button class="preview-tab ${!hasResume?'active':''}" onclick="showPreviewTab('${job.id}','cl',this)">✉️ Cover Letter</button>` : ''}
+      </div>
+      ${hasResume ? `<div class="preview-content" id="pv-resume-${job.id}">${job.resume_html}</div>` : ''}
+      ${hasCL ? `<div class="preview-content" id="pv-cl-${job.id}" style="display:none">${job.cover_letter_html}</div>` : ''}
+    </div>` : '';
+
+  return `
+    <div class="job-card ${job.status!=='pending'?job.status:''}" id="card-${job.id}">
+      <div class="job-top">
+        <div class="job-logo">${initials}</div>
+        <div class="job-info">
+          <div class="job-title">${job.role}</div>
+          <div class="job-company">${job.company}${job.location?' · '+job.location:''}</div>
+          <div class="job-meta">
+            ${statusBadge}
+            <span class="pill ${scoreClass}">${scoreLabel}</span>
+            ${hasResume?'<span class="pill pill-blue">📄 Resume ready</span>':''}
+            ${hasCL?'<span class="pill pill-blue">✉️ Cover letter ready</span>':''}
+          </div>
+        </div>
+      </div>
+      <div class="job-actions">${actions}</div>
+      ${previewSection}
+    </div>`;
+}
+
+async function approve(id, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  const r = await fetch(`${BACKEND}/api/agent/approve/${id}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }
+  });
+  if (r.ok) {
+    document.getElementById(`card-${id}`).classList.add('approved');
+    document.getElementById(`card-${id}`).querySelector('.job-actions').innerHTML =
+      '<span class="pill pill-green">✅ Approved &amp; logged to Tracker</span>';
+    logLine('Job approved and logged to Tracker', 'ok');
+    loadQueue();
+  }
+}
+
+async function reject(id, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  await fetch(`${BACKEND}/api/agent/reject/${id}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes: 'Rejected by user' })
+  });
+  document.getElementById(`card-${id}`).classList.add('rejected');
+  document.getElementById(`card-${id}`).querySelector('.job-actions').innerHTML =
+    '<span class="pill pill-red">❌ Skipped</span>';
+  loadQueue();
+}
+
+function togglePreview(id) {
+  const el = document.getElementById(`preview-${id}`);
+  if (el) el.classList.toggle('show');
+}
+
+function showPreviewTab(jobId, tab, btn) {
+  document.querySelectorAll(`#preview-${jobId} .preview-tab`).forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const resume = document.getElementById(`pv-resume-${jobId}`);
+  const cl     = document.getElementById(`pv-cl-${jobId}`);
+  if (resume) resume.style.display = tab==='resume' ? 'block' : 'none';
+  if (cl)     cl.style.display     = tab==='cl'     ? 'block' : 'none';
+}
+
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  loadQueue();
+}
+
+// ── Log helpers ───────────────────────────────────────────────
+function logLine(msg, type='info') {
+  const box = document.getElementById('logBox');
+  const now = new Date().toLocaleTimeString();
+  const cls = type==='ok'?'log-ok':type==='warn'?'log-warn':'log-info';
+  const icon = type==='ok'?'✓':type==='warn'?'⚠':'›';
+  box.innerHTML += `\n<span class="${cls}">[${now}] ${icon} ${msg}</span>`;
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+</body>
+</html>
