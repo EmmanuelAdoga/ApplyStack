@@ -4047,8 +4047,12 @@ app.post('/api/agent/chat', requireAuth, async (req, res) => {
     const qStats = {};
     qR.rows.forEach(r => qStats[r.status] = parseInt(r.n));
 
+    const rawSkills = vault?.skills;
+    const skillsStr = Array.isArray(rawSkills)
+      ? rawSkills.slice(0,15).join(', ')
+      : (typeof rawSkills === 'string' ? rawSkills.slice(0,200) : '');
     const profileSummary = vault
-      ? `Name: ${vault.personal?.name||'Unknown'}, Title: ${vault.personal?.title||''}, Skills: ${(vault.skills||[]).slice(0,15).join(', ')||'not set'}`
+      ? `Name: ${vault.personal?.name||'Unknown'}, Title: ${vault.personal?.title||''}, Skills: ${skillsStr||'not set'}`
       : 'No profile set';
 
     // Build job list from client-sent page context
