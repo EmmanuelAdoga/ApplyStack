@@ -430,8 +430,7 @@ let filterQuery = '';
   if (tabParam && ['pending','approved','applied','rejected'].includes(tabParam)) {
     switchTabByName(tabParam);
     setTimeout(() => {
-      const queueEl = document.getElementById('queueContainer');
-      if (queueEl) queueEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(`col-${tabParam}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }, 400);
   }
 })();
@@ -631,8 +630,7 @@ function applyFilterToDOM() {
   }
 }
 
-// for chat context compatibility
-var currentJobs = [];
+// sync currentJobs (top-level let) for chat context compatibility
 function refreshCurrentJobs() { currentJobs = getAllJobs(); }
 
 function onFilterInput(val) {
