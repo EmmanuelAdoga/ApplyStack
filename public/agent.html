@@ -579,7 +579,12 @@ function applyFilterToDOM() {
     }
     return;
   }
-  container.innerHTML = items.map(job => jobCard(job)).join('');
+  try {
+    container.innerHTML = items.map(job => jobCard(job)).join('');
+  } catch(e) {
+    console.error('jobCard render error:', e);
+    container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Render error</div><div class="empty-sub">${e.message}</div></div>`;
+  }
 }
 
 function onFilterInput(val) {

@@ -4107,8 +4107,8 @@ Rules:
 
     res.json({ reply, action });
   } catch(e) {
-    console.error('Agent chat error:', e);
-    res.status(500).json({ error: 'Chat failed' });
+    console.error('Agent chat error:', e.message, e.stack);
+    res.status(500).json({ error: 'Chat failed: ' + e.message });
   }
 });
 
