@@ -3578,10 +3578,7 @@ app.post('/api/muse/log-application', requireMuseAuth, async (req, res) => {
   }
 });
 
-// ── SPA fallback ───────────────────────────────────────────────
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// SPA fallback moved to end of file — after all API routes
 
 // ── Helpers ────────────────────────────────────────────────────
 function safeUser(u) {
@@ -4184,6 +4181,11 @@ app.post('/api/agent/reject/:id', requireAuth, async (req, res) => {
 
 app.post('/api/agent/run', requireAuth, async (req, res) => {
   res.json(await runAgentForUser(req.user.id));
+});
+
+// ── SPA fallback (must be last — after all API routes) ─────────
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 app.listen(PORT, () => console.log(`ApplyStack running on port ${PORT}`));
