@@ -351,7 +351,7 @@
 
   <div class="chat-action-row" id="chatChips">
     <button class="chat-chip" onclick="sendChip('Find me jobs')">🔍 Find me jobs</button>
-    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ What\'s pending?</button>
+    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ What's pending?</button>
     <button class="chat-chip" onclick="sendChip('Approve all pending jobs above 75%')">✅ Approve all 75%+</button>
     <button class="chat-chip" onclick="sendChip('Filter to remote jobs')">🌐 Remote only</button>
   </div>
@@ -497,36 +497,49 @@ async function runNow() {
 
 // ── Load queue ────────────────────────────────────────────────
 async function loadQueue() {
-  const r = await fetch(`${BACKEND}/api/agent/queue?status=${currentTab}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!r.ok) {
-    console.error('loadQueue failed:', r.status, r.statusText);
-    document.getElementById('queueContainer').innerHTML = `
-      <div class="empty">
-        <div class="empty-icon">⚠️</div>
-        <div class="empty-title">Could not load jobs</div>
-        <div class="empty-sub">Status ${r.status} — <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
-      </div>`;
-    return;
-  }
-  const data = await r.json();
-  renderQueue(data.items || []);
-
-  ['pending','approved','applied'].forEach(async s => {
-    const cr = await fetch(`${BACKEND}/api/agent/queue?status=${s}`, {
+  const container = document.getElementById('queueContainer');
+  try {
+    const r = await fetch(`${BACKEND}/api/agent/queue?status=${currentTab}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (cr.ok) {
+    if (!r.ok) {
+      console.error('loadQueue failed:', r.status, r.statusText);
+      container.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">⚠️</div>
+          <div class="empty-title">Could not load jobs (${r.status})</div>
+          <div class="empty-sub"><button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
+        </div>`;
+      return;
+    }
+    const data = await r.json();
+    renderQueue(data.items || []);
+  } catch(e) {
+    console.error('loadQueue exception:', e);
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⚠️</div>
+        <div class="empty-title">Queue load error</div>
+        <div class="empty-sub">${e.message} — <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
+      </div>`;
+  }
+
+  // Update stat counts (independent fetches, don't block render)
+  ['pending','approved','applied'].forEach(async s => {
+    try {
+      const cr = await fetch(`${BACKEND}/api/agent/queue?status=${s}&count=1`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!cr.ok) return;
       const cd = await cr.json();
-      const count = (cd.items||[]).length;
+      const count = cd.count ?? (cd.items||[]).length;
       const el = document.getElementById(`stat${s.charAt(0).toUpperCase()+s.slice(1)}`);
       if (el) el.textContent = count;
       if (s === 'pending' && count > 0) {
-        document.getElementById('chatBadge').textContent = count;
-        document.getElementById('chatBadge').classList.add('show');
+        const badge = document.getElementById('chatBadge');
+        if (badge) { badge.textContent = count; badge.classList.add('show'); }
       }
-    }
+    } catch {}
   });
 }
 
@@ -553,11 +566,13 @@ function applyFilterToDOM() {
     : currentJobs;
 
   const hint = document.getElementById('filterHint');
-  if (q) {
-    hint.style.display = 'block';
-    hint.textContent = `Showing ${items.length} of ${currentJobs.length} jobs matching "${filterQuery}"`;
-  } else {
-    hint.style.display = 'none';
+  if (hint) {
+    if (q) {
+      hint.style.display = 'block';
+      hint.textContent = `Showing ${items.length} of ${currentJobs.length} jobs matching "${filterQuery}"`;
+    } else {
+      hint.style.display = 'none';
+    }
   }
 
   if (!items.length) {
