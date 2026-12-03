@@ -107,6 +107,7 @@
     .job-card{background:#fff;border:1.5px solid var(--gray200);border-radius:14px;padding:18px;margin-bottom:12px;transition:all .15s}
     .job-card:hover{border-color:var(--indigo);box-shadow:0 4px 12px rgba(79,110,247,.08)}
     .job-card.approved{border-color:var(--green-bd);background:#f0fdf4}
+    .job-card.applied{border-color:#a5b4fc;background:#eef2ff}
     .job-card.rejected{opacity:.6}
     .job-top{display:flex;align-items:flex-start;gap:12px}
     .job-logo{width:42px;height:42px;border-radius:10px;background:var(--gray100);border:1px solid var(--gray200);display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;color:var(--indigo);flex-shrink:0}
@@ -290,15 +291,16 @@
           <div class="stat-num" id="statApproved">—</div>
           <div class="stat-label">Approved</div>
         </div>
-        <div class="stat" onclick="switchTabByName('rejected')">
-          <div class="stat-num" id="statRejected">—</div>
-          <div class="stat-label">Rejected</div>
+        <div class="stat" onclick="switchTabByName('applied')">
+          <div class="stat-num" id="statApplied">—</div>
+          <div class="stat-label">Applied</div>
         </div>
       </div>
 
       <div class="tabs">
-        <button class="tab active" id="tab-pending" onclick="switchTab('pending',this)">⏳ Pending Review</button>
+        <button class="tab active" id="tab-pending" onclick="switchTab('pending',this)">⏳ Pending</button>
         <button class="tab" id="tab-approved" onclick="switchTab('approved',this)">✅ Approved</button>
+        <button class="tab" id="tab-applied" onclick="switchTab('applied',this)">🚀 Applied</button>
         <button class="tab" id="tab-rejected" onclick="switchTab('rejected',this)">❌ Rejected</button>
       </div>
 
@@ -315,8 +317,8 @@
 
 <!-- ── Floating chat widget ───────────────────────────────── -->
 <button class="chat-fab" onclick="toggleChat()" id="chatFab" title="Chat with ApplyAgent">
-  🤖
-  <span class="chat-badge" id="chatBadge">1</span>
+  <span id="chatFabIcon">🤖</span>
+  <span class="chat-badge" id="chatBadge"></span>
 </button>
 
 <div class="chat-panel" id="chatPanel">
@@ -372,7 +374,7 @@ let chatOpen = false;
   // Handle ?tab= URL param (from email Review links)
   const urlParams = new URLSearchParams(window.location.search);
   const tabParam = urlParams.get('tab');
-  if (tabParam && ['pending','approved','rejected'].includes(tabParam)) {
+  if (tabParam && ['pending','approved','applied','rejected'].includes(tabParam)) {
     switchTabByName(tabParam);
     setTimeout(() => {
       const queueEl = document.getElementById('queueContainer');
@@ -486,7 +488,7 @@ async function loadQueue() {
   const data = await r.json();
   renderQueue(data.items || []);
 
-  ['pending','approved','rejected'].forEach(async s => {
+  ['pending','approved','applied'].forEach(async s => {
     const cr = await fetch(`${BACKEND}/api/agent/queue?status=${s}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
@@ -503,14 +505,22 @@ async function loadQueue() {
   });
 }
 
+const EMPTY_STATES = {
+  pending:  { icon:'⏳', title:'No pending jobs', sub:'Run the agent to find new matching jobs, or ask ApplyAgent to search for you.' },
+  approved: { icon:'✅', title:'No approved jobs', sub:'Review pending jobs and approve the ones that look like a good fit.' },
+  applied:  { icon:'🚀', title:'No applications yet', sub:'Approve jobs then click "Apply Now" to open the posting and mark yourself as applied.' },
+  rejected: { icon:'❌', title:'No rejected jobs', sub:'Jobs you skip will appear here.' },
+};
+
 function renderQueue(items) {
   const container = document.getElementById('queueContainer');
   if (!items.length) {
+    const e = EMPTY_STATES[currentTab] || EMPTY_STATES.pending;
     container.innerHTML = `
       <div class="empty">
-        <div class="empty-icon">${currentTab==='pending'?'⏳':currentTab==='approved'?'✅':'❌'}</div>
-        <div class="empty-title">No ${currentTab} jobs</div>
-        <div class="empty-sub">${currentTab==='pending'?'Run the agent to find new matching jobs, or ask ApplyAgent to search for you.':'Nothing here yet.'}</div>
+        <div class="empty-icon">${e.icon}</div>
+        <div class="empty-title">${e.title}</div>
+        <div class="empty-sub">${e.sub}</div>
       </div>`;
     return;
   }
@@ -522,22 +532,45 @@ function jobCard(job) {
   const score = job.ats_score;
   const scoreClass = score>=75?'pill-green':score>=60?'pill-amber':'pill-red';
   const scoreLabel = score!=null ? score+'% ATS' : 'ATS —';
-  const statusBadge = job.status==='approved' ? '<span class="pill pill-green">✅ Approved</span>' :
-                      job.status==='rejected'  ? '<span class="pill pill-red">❌ Rejected</span>' :
-                      '<span class="pill pill-blue">⏳ Pending</span>';
+  const statusBadge =
+    job.status==='approved' ? '<span class="pill pill-green">✅ Approved</span>' :
+    job.status==='applied'  ? '<span class="pill" style="background:#e0e7ff;color:#4338ca">🚀 Applied</span>' :
+    job.status==='rejected' ? '<span class="pill pill-red">❌ Rejected</span>' :
+    '<span class="pill pill-blue">⏳ Pending</span>';
 
-  const actions = job.status==='pending' ? `
-    <button class="btn btn-green btn-sm" onclick="approve('${job.id}',this)">✅ Approve & Log</button>
-    <button class="btn btn-red btn-sm" onclick="reject('${job.id}',this)">❌ Skip</button>
-    ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
-    <button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>
-  ` : `
-    ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
-    ${(job.resume_html||job.cover_letter_html) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}
-  `;
+  const dateStr = job.applied_at
+    ? `Applied ${new Date(job.applied_at).toLocaleDateString()}`
+    : job.found_at ? `Found ${new Date(job.found_at).toLocaleDateString()}` : '';
 
   const hasResume = !!job.resume_html;
   const hasCL = !!job.cover_letter_html;
+
+  let actions = '';
+  if (job.status === 'pending') {
+    actions = `
+      <button class="btn btn-green btn-sm" onclick="approve('${job.id}',this)">✅ Approve</button>
+      <button class="btn btn-red btn-sm" onclick="reject('${job.id}',this)">❌ Skip</button>
+      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
+      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+  } else if (job.status === 'approved') {
+    actions = `
+      <button class="btn btn-gradient btn-sm" onclick="applyNow('${job.id}')">🚀 Apply Now</button>
+      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Posting</a>` : ''}
+      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+  } else {
+    actions = `
+      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
+      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+  }
+
+  // Preview / Apply Now drawer
+  const applyFooter = job.status==='approved' ? `
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray200);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:.82rem;color:var(--gray600);flex:1">Open the job posting, apply, then come back and mark it done.</span>
+      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 Open Posting</a>` : ''}
+      <button class="btn btn-green btn-sm" id="markAppliedBtn-${job.id}" onclick="markApplied('${job.id}',this)">✅ Mark as Applied</button>
+    </div>` : '';
+
   const previewSection = (hasResume||hasCL) ? `
     <div class="job-preview" id="preview-${job.id}">
       <div class="preview-tabs">
@@ -546,7 +579,11 @@ function jobCard(job) {
       </div>
       ${hasResume ? `<div class="preview-content" id="pv-resume-${job.id}">${job.resume_html}</div>` : ''}
       ${hasCL ? `<div class="preview-content" id="pv-cl-${job.id}" style="display:none">${job.cover_letter_html}</div>` : ''}
-    </div>` : '';
+      ${applyFooter}
+    </div>` : (job.status==='approved' ? `
+    <div class="job-preview" id="preview-${job.id}">
+      ${applyFooter}
+    </div>` : '');
 
   return `
     <div class="job-card ${job.status!=='pending'?job.status:''}" id="card-${job.id}">
@@ -560,6 +597,7 @@ function jobCard(job) {
             <span class="pill ${scoreClass}">${scoreLabel}</span>
             ${hasResume?'<span class="pill pill-blue">📄 Resume ready</span>':''}
             ${hasCL?'<span class="pill pill-blue">✉️ Cover letter ready</span>':''}
+            ${dateStr?`<span class="pill pill-blue">${dateStr}</span>`:''}
           </div>
         </div>
       </div>
@@ -574,11 +612,41 @@ async function approve(id, btn) {
     method: 'POST', headers: { Authorization: `Bearer ${token}` }
   });
   if (r.ok) {
-    document.getElementById(`card-${id}`).classList.add('approved');
-    document.getElementById(`card-${id}`).querySelector('.job-actions').innerHTML =
-      '<span class="pill pill-green">✅ Approved &amp; logged to Tracker</span>';
-    logLine('Job approved and logged to Tracker', 'ok');
+    logLine('Job approved — click Apply Now when ready to apply', 'ok');
     loadQueue();
+  } else {
+    btn.disabled = false; btn.textContent = '✅ Approve';
+  }
+}
+
+async function markApplied(id, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>';
+  const r = await fetch(`${BACKEND}/api/agent/apply/${id}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+  });
+  if (r.ok) {
+    logLine('Application marked as applied — logged to Tracker ✓', 'ok');
+    setTimeout(() => { switchTabByName('applied'); }, 700);
+  } else {
+    btn.disabled = false; btn.textContent = '✅ Mark as Applied';
+  }
+}
+
+function applyNow(id) {
+  const preview = document.getElementById(`preview-${id}`);
+  if (!preview) return;
+  const isOpen = preview.classList.contains('show');
+  preview.classList.toggle('show', !isOpen);
+  if (!isOpen) {
+    // Activate first preview tab if hasn't been clicked yet
+    const firstTab = preview.querySelector('.preview-tab');
+    if (firstTab && !preview.dataset.opened) {
+      preview.dataset.opened = '1';
+      firstTab.click();
+    }
+    setTimeout(() => preview.scrollIntoView({ behavior:'smooth', block:'nearest' }), 80);
   }
 }
 
@@ -641,7 +709,7 @@ function initChat(user) {
 function toggleChat() {
   chatOpen = !chatOpen;
   document.getElementById('chatPanel').classList.toggle('open', chatOpen);
-  document.getElementById('chatFab').innerHTML = chatOpen ? '✕<span class="chat-badge" id="chatBadge"></span>' : '🤖<span class="chat-badge" id="chatBadge"></span>';
+  document.getElementById('chatFabIcon').textContent = chatOpen ? '✕' : '🤖';
   if (chatOpen) {
     document.getElementById('chatBadge').classList.remove('show');
     document.getElementById('chatInput').focus();

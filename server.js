@@ -205,8 +205,10 @@ const pool = new Pool({
       pin_question      TEXT,
       found_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       reviewed_at       TIMESTAMPTZ,
+      applied_at        TIMESTAMPTZ,
       notes             TEXT
     );
+    ALTER TABLE agent_queue ADD COLUMN IF NOT EXISTS applied_at TIMESTAMPTZ;
   `);
   console.log('Database ready.');
 })().catch(err => { console.error('DB init error:', err); process.exit(1); });
@@ -4112,9 +4114,15 @@ app.get('/api/agent/queue', requireAuth, async (req, res) => {
 app.post('/api/agent/approve/:id', requireAuth, async (req, res) => {
   const r = await pool.query(`UPDATE agent_queue SET status='approved',reviewed_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING *`, [req.params.id, req.user.id]);
   if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
+  res.json({ ok: true });
+});
+
+app.post('/api/agent/apply/:id', requireAuth, async (req, res) => {
+  const r = await pool.query(`UPDATE agent_queue SET status='applied',applied_at=NOW(),reviewed_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING *`, [req.params.id, req.user.id]);
+  if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
   const job = r.rows[0];
   const appId = crypto.randomUUID();
-  await pool.query(`INSERT INTO job_applications (id,user_id,company,role,date,status,application_method,job_url,ats_score,jd,resume_file_name,resume_file_data,cover_letter_file_name,cover_letter_file_data) VALUES ($1,$2,$3,$4,$5,'Applied','ApplyAgent',$6,$7,$8,$9,$10,$11,$12)`,
+  await pool.query(`INSERT INTO job_applications (id,user_id,company,role,date,status,application_method,job_url,ats_score,jd,resume_file_name,resume_file_data,cover_letter_file_name,cover_letter_file_data) VALUES ($1,$2,$3,$4,$5,'Applied','ApplyAgent',$6,$7,$8,$9,$10,$11,$12) ON CONFLICT DO NOTHING`,
     [appId,req.user.id,job.company,job.role,new Date().toISOString().slice(0,10),job.job_url||null,job.ats_score||null,job.jd||null,job.resume_html?'agent-resume.html':null,job.resume_html||null,job.cover_letter_html?'agent-cover-letter.html':null,job.cover_letter_html||null]).catch(()=>{});
   res.json({ ok: true });
 });
