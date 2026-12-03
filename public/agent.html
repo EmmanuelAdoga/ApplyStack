@@ -128,6 +128,14 @@
     .preview-tab.active{border-color:var(--indigo);color:var(--indigo);background:rgba(79,110,247,.06)}
     .preview-content{background:var(--gray50);border-radius:8px;padding:14px;font-size:.82rem;line-height:1.6;max-height:300px;overflow-y:auto;border:1px solid var(--gray200)}
 
+    /* Filter bar */
+    .filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    .filter-input{flex:1;padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.88rem;font-family:inherit;outline:none;color:var(--gray800);background:#fff;transition:border-color .15s}
+    .filter-input:focus{border-color:var(--indigo)}
+    .filter-clear{padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);background:#fff;font-size:.82rem;font-weight:700;color:var(--gray600);cursor:pointer;white-space:nowrap;font-family:inherit}
+    .filter-clear:hover{border-color:var(--red);color:var(--red)}
+    .filter-hint{font-size:.75rem;color:var(--gray400);margin-bottom:8px}
+
     /* Empty state */
     .empty{text-align:center;padding:60px 20px;color:var(--gray400)}
     .empty-icon{font-size:3rem;margin-bottom:12px}
@@ -304,6 +312,12 @@
         <button class="tab" id="tab-rejected" onclick="switchTab('rejected',this)">❌ Rejected</button>
       </div>
 
+      <div class="filter-bar">
+        <input class="filter-input" id="filterInput" type="text" placeholder="🔍 Filter by role, company, or keyword…" oninput="onFilterInput(this.value)"/>
+        <button class="filter-clear" id="filterClearBtn" onclick="clearFilter()" style="display:none">✕ Clear</button>
+      </div>
+      <div class="filter-hint" id="filterHint" style="display:none"></div>
+
       <div id="queueContainer">
         <div class="empty">
           <div class="empty-icon">🤖</div>
@@ -337,9 +351,9 @@
 
   <div class="chat-action-row" id="chatChips">
     <button class="chat-chip" onclick="sendChip('Find me jobs')">🔍 Find me jobs</button>
-    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ Pending jobs</button>
-    <button class="chat-chip" onclick="sendChip('How can I improve my ATS score?')">📈 ATS tips</button>
-    <button class="chat-chip" onclick="sendChip('What should I know before my interview?')">🎤 Interview tips</button>
+    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ What\'s pending?</button>
+    <button class="chat-chip" onclick="sendChip('Approve all pending jobs above 75%')">✅ Approve all 75%+</button>
+    <button class="chat-chip" onclick="sendChip('Filter to remote jobs')">🌐 Remote only</button>
   </div>
 
   <div class="chat-input-row">
@@ -358,6 +372,8 @@ let currentTab = 'pending';
 let saveTimer = null;
 let chatHistory = [];
 let chatOpen = false;
+let currentJobs = [];   // in-memory job list for chat context + filtering
+let filterQuery = '';
 
 // ── Auth guard ────────────────────────────────────────────────
 (async () => {
@@ -513,18 +529,68 @@ const EMPTY_STATES = {
 };
 
 function renderQueue(items) {
+  currentJobs = items; // store for chat context + filtering
+  applyFilterToDOM();
+}
+
+function applyFilterToDOM() {
   const container = document.getElementById('queueContainer');
+  const q = filterQuery.trim().toLowerCase();
+  const items = q
+    ? currentJobs.filter(j =>
+        (j.role||'').toLowerCase().includes(q) ||
+        (j.company||'').toLowerCase().includes(q) ||
+        (j.location||'').toLowerCase().includes(q))
+    : currentJobs;
+
+  const hint = document.getElementById('filterHint');
+  if (q) {
+    hint.style.display = 'block';
+    hint.textContent = `Showing ${items.length} of ${currentJobs.length} jobs matching "${filterQuery}"`;
+  } else {
+    hint.style.display = 'none';
+  }
+
   if (!items.length) {
-    const e = EMPTY_STATES[currentTab] || EMPTY_STATES.pending;
-    container.innerHTML = `
-      <div class="empty">
-        <div class="empty-icon">${e.icon}</div>
-        <div class="empty-title">${e.title}</div>
-        <div class="empty-sub">${e.sub}</div>
-      </div>`;
+    if (!currentJobs.length) {
+      const e = EMPTY_STATES[currentTab] || EMPTY_STATES.pending;
+      container.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">${e.icon}</div>
+          <div class="empty-title">${e.title}</div>
+          <div class="empty-sub">${e.sub}</div>
+        </div>`;
+    } else {
+      container.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">🔍</div>
+          <div class="empty-title">No matches for "${filterQuery}"</div>
+          <div class="empty-sub">Try a different keyword or <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="clearFilter()">clear the filter</button></div>
+        </div>`;
+    }
     return;
   }
   container.innerHTML = items.map(job => jobCard(job)).join('');
+}
+
+function onFilterInput(val) {
+  filterQuery = val;
+  document.getElementById('filterClearBtn').style.display = val ? 'block' : 'none';
+  applyFilterToDOM();
+}
+
+function clearFilter() {
+  filterQuery = '';
+  document.getElementById('filterInput').value = '';
+  document.getElementById('filterClearBtn').style.display = 'none';
+  applyFilterToDOM();
+}
+
+function setFilter(query) {
+  filterQuery = query;
+  document.getElementById('filterInput').value = query;
+  document.getElementById('filterClearBtn').style.display = query ? 'block' : 'none';
+  applyFilterToDOM();
 }
 
 function jobCard(job) {
@@ -617,6 +683,39 @@ async function approve(id, btn) {
   } else {
     btn.disabled = false; btn.textContent = '✅ Approve';
   }
+}
+
+async function approveById(id) {
+  const r = await fetch(`${BACKEND}/api/agent/approve/${id}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` }
+  });
+  if (r.ok) { logLine(`Approved job ${id}`, 'ok'); loadQueue(); }
+}
+
+async function rejectById(id) {
+  await fetch(`${BACKEND}/api/agent/reject/${id}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes: 'Skipped via chat' })
+  });
+  logLine(`Skipped job ${id}`, 'info');
+  loadQueue();
+}
+
+async function approveAllAbove(minScore) {
+  const eligible = currentJobs.filter(j => j.status === 'pending' && (j.ats_score||0) >= minScore);
+  if (!eligible.length) {
+    logLine(`No pending jobs with ATS ≥ ${minScore}%`, 'warn');
+    return;
+  }
+  logLine(`Approving ${eligible.length} jobs with ATS ≥ ${minScore}%…`, 'info');
+  for (const job of eligible) {
+    await fetch(`${BACKEND}/api/agent/approve/${job.id}`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }
+    });
+    await new Promise(r => setTimeout(r, 150)); // small delay between calls
+  }
+  logLine(`Done — ${eligible.length} jobs approved`, 'ok');
+  loadQueue();
 }
 
 async function markApplied(id, btn) {
@@ -774,11 +873,25 @@ async function sendChat() {
   chatHistory.push({ role: 'user', content: msg });
   showTyping();
 
+  // Build page context to send with every message
+  const pageContext = {
+    currentTab,
+    stats: {
+      pending:  parseInt(document.getElementById('statPending')?.textContent)||0,
+      approved: parseInt(document.getElementById('statApproved')?.textContent)||0,
+      applied:  parseInt(document.getElementById('statApplied')?.textContent)||0,
+    },
+    jobs: currentJobs.map(j => ({
+      id: j.id, role: j.role, company: j.company,
+      ats_score: j.ats_score, location: j.location, status: j.status
+    }))
+  };
+
   try {
     const r = await fetch(`${BACKEND}/api/agent/chat`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: msg, history: chatHistory.slice(-10) }),
+      body: JSON.stringify({ message: msg, history: chatHistory.slice(-10), pageContext }),
     });
     hideTyping();
 
@@ -790,15 +903,49 @@ async function sendChat() {
       appendAgentMsg(reply);
       chatHistory.push({ role: 'assistant', content: reply });
 
-      // Handle actions
-      if (data.action === 'run_agent') {
-        setTimeout(() => {
-          appendAgentMsg('Starting the job search now… check the Activity Log on the left!');
-          if (!chatOpen) toggleChat();
-          runNow();
-        }, 500);
-      } else if (data.action === 'open_config') {
-        document.getElementById('cfgTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Handle structured action object
+      const act = data.action;
+      if (act && act.type) {
+        setTimeout(async () => {
+          switch (act.type) {
+            case 'run_agent':
+              appendAgentMsg('Starting the job search now — check the Activity Log!');
+              runNow();
+              break;
+            case 'switch_tab':
+              if (act.tab) switchTabByName(act.tab);
+              break;
+            case 'filter_jobs':
+              if (act.query) {
+                setFilter(act.query);
+                appendAgentMsg(`Filtered to jobs matching "${act.query}".`);
+              }
+              break;
+            case 'approve_job':
+              if (act.id) {
+                appendAgentMsg(`Approving that job now…`);
+                await approveById(act.id);
+              }
+              break;
+            case 'reject_job':
+              if (act.id) {
+                appendAgentMsg(`Skipping that job…`);
+                await rejectById(act.id);
+              }
+              break;
+            case 'approve_all_above':
+              const score = act.min_score || 75;
+              appendAgentMsg(`Approving all pending jobs with ATS ≥ ${score}%…`);
+              await approveAllAbove(score);
+              break;
+            case 'open_config':
+              document.getElementById('cfgTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+              break;
+            case 'refresh':
+              loadQueue();
+              break;
+          }
+        }, 400);
       }
     }
   } catch(e) {

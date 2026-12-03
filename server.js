@@ -4033,7 +4033,7 @@ async function runAgentForUser(userId) {
 // ── Agent chat ──────────────────────────────────────────────────────
 app.post('/api/agent/chat', requireAuth, async (req, res) => {
   const userId = req.user.id;
-  const { message, history = [] } = req.body || {};
+  const { message, history = [], pageContext = {} } = req.body || {};
   if (!message) return res.status(400).json({ error: 'message required' });
 
   try {
@@ -4051,30 +4051,60 @@ app.post('/api/agent/chat', requireAuth, async (req, res) => {
       ? `Name: ${vault.personal?.name||'Unknown'}, Title: ${vault.personal?.title||''}, Skills: ${(vault.skills||[]).slice(0,15).join(', ')||'not set'}`
       : 'No profile set';
 
-    const systemPrompt = `You are ApplyAgent, an intelligent job search assistant inside ApplyStack.
-You help users find jobs, understand ATS scores, improve resumes, and navigate their job search.
+    // Build job list from client-sent page context
+    const visibleJobs = (pageContext.jobs || []).slice(0, 25);
+    const jobListStr = visibleJobs.length > 0
+      ? `JOBS VISIBLE (${pageContext.currentTab||'pending'} tab):\n${visibleJobs.map((j,i)=>`${i+1}. [ID:${j.id}] ${j.role} @ ${j.company} | ATS:${j.ats_score!=null?j.ats_score+'%':'?'} | ${j.location||'Remote'} | status:${j.status}`).join('\n')}`
+      : `No jobs currently visible in the ${pageContext.currentTab||'pending'} tab.`;
 
-USER CONFIG: Job title: ${cfg.job_title||'not set'} | Location: ${cfg.location||'not set'} | Min score: ${cfg.min_ats||65} | Active: ${cfg.active?'YES':'NO'}
-QUEUE: Pending: ${qStats.pending||0} | Approved: ${qStats.approved||0} | Rejected: ${qStats.rejected||0}
+    const systemPrompt = `You are ApplyAgent, an intelligent job search co-pilot inside ApplyStack.
+You help users find jobs, review their queue, understand ATS scores, and navigate their job search.
+
+USER CONFIG: Job title: ${cfg.job_title||'not set'} | Location: ${cfg.location||'not set'} | Min ATS: ${cfg.min_ats||65} | Agent active: ${cfg.active?'YES':'NO'}
+QUEUE TOTALS: Pending: ${qStats.pending||0} | Approved: ${qStats.approved||0} | Applied: ${qStats.applied||0} | Rejected: ${qStats.rejected||0}
+CURRENT TAB: ${pageContext.currentTab||'pending'}
+${jobListStr}
 PROFILE: ${profileSummary}
 
-Be concise, friendly, and direct. Under 150 words unless detail is needed.
-If user asks to find/search/run jobs, end reply with exactly: {"action":"run_agent"}
-If user asks to change config settings, end reply with: {"action":"open_config"}`;
+You can control the page. When an action would help the user, append ONE action tag AFTER your reply text using this exact format:
+<action>{"type":"TYPE",...}</action>
+
+Available page actions (use the job ID from the list above when targeting a specific job):
+- {"type":"run_agent"} — search for new jobs now
+- {"type":"switch_tab","tab":"pending"} — switch queue tab (pending|approved|applied|rejected)
+- {"type":"filter_jobs","query":"keyword"} — filter visible jobs to ones matching the keyword
+- {"type":"approve_job","id":"JOB_ID"} — approve a specific job by its ID
+- {"type":"reject_job","id":"JOB_ID"} — skip/reject a specific job by its ID
+- {"type":"approve_all_above","min_score":75} — approve ALL pending jobs with ATS score >= value
+- {"type":"open_config"} — scroll to agent config form
+- {"type":"refresh"} — reload the queue
+
+Rules:
+- Be concise and direct. Under 150 words unless detail is requested.
+- When the user says "approve all above X%" or similar, use approve_all_above with that number.
+- When filtering, use the keyword the user mentions (company name, job title, skill, etc).
+- Only include an action tag when it genuinely helps — don't add one for every message.
+- If a user asks what jobs are pending, describe them from the job list above; don't just say "check the tab".`;
 
     const msgs = [...history.slice(-8), { role: 'user', content: message }];
     const aiResp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 512, system: systemPrompt, messages: msgs }),
+      body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 600, system: systemPrompt, messages: msgs }),
       signal: AbortSignal.timeout(20000),
     });
     if (!aiResp.ok) return res.status(500).json({ error: 'AI unavailable' });
     const aiData = await aiResp.json();
     let reply = aiData.content?.[0]?.text || "I had trouble with that. Try again?";
     let action = null;
-    const aMatch = reply.match(/\{"action":"([^"]+)"\}/);
-    if (aMatch) { action = aMatch[1]; reply = reply.replace(aMatch[0], '').trim(); }
+
+    // Parse <action>{...}</action> tag
+    const aMatch = reply.match(/<action>([\s\S]*?)<\/action>/);
+    if (aMatch) {
+      try { action = JSON.parse(aMatch[1].trim()); } catch(_) {}
+      reply = reply.replace(aMatch[0], '').trim();
+    }
+
     res.json({ reply, action });
   } catch(e) {
     console.error('Agent chat error:', e);
