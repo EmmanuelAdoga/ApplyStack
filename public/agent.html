@@ -516,11 +516,13 @@ async function loadQueue() {
     renderQueue(data.items || []);
   } catch(e) {
     console.error('loadQueue exception:', e);
+    const safeMsg = String(e.message).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     container.innerHTML = `
       <div class="empty">
         <div class="empty-icon">⚠️</div>
         <div class="empty-title">Queue load error</div>
-        <div class="empty-sub">${e.message} — <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
+        <div class="empty-sub" style="font-family:monospace;font-size:.8rem">${safeMsg}</div>
+        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="loadQueue()">Retry</button></div>
       </div>`;
   }
 

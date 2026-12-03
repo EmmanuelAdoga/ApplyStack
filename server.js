@@ -4147,13 +4147,18 @@ app.post('/api/agent/config', requireAuth, async (req, res) => {
 });
 
 app.get('/api/agent/queue', requireAuth, async (req, res) => {
-  const status = req.query.status || 'pending';
-  if (req.query.count === '1') {
-    const r = await pool.query(`SELECT COUNT(*)::int AS count FROM agent_queue WHERE user_id=$1 AND status=$2`, [req.user.id, status]);
-    return res.json({ count: r.rows[0].count });
+  try {
+    const status = req.query.status || 'pending';
+    if (req.query.count === '1') {
+      const r = await pool.query(`SELECT COUNT(*)::int AS count FROM agent_queue WHERE user_id=$1 AND status=$2`, [req.user.id, status]);
+      return res.json({ count: r.rows[0].count });
+    }
+    const r = await pool.query(`SELECT id,company,role,job_url,location,ats_score,status,pin_question,found_at,applied_at,resume_html,cover_letter_html FROM agent_queue WHERE user_id=$1 AND status=$2 ORDER BY found_at DESC LIMIT 50`, [req.user.id, status]);
+    res.json({ items: r.rows });
+  } catch(e) {
+    console.error('GET /api/agent/queue error:', e.message);
+    res.status(500).json({ error: e.message, items: [] });
   }
-  const r = await pool.query(`SELECT id,company,role,job_url,location,ats_score,status,pin_question,found_at,applied_at,resume_html,cover_letter_html FROM agent_queue WHERE user_id=$1 AND status=$2 ORDER BY found_at DESC LIMIT 50`, [req.user.id, status]);
-  res.json({ items: r.rows });
 });
 
 app.post('/api/agent/approve/:id', requireAuth, async (req, res) => {
