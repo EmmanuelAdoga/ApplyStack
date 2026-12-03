@@ -500,7 +500,16 @@ async function loadQueue() {
   const r = await fetch(`${BACKEND}/api/agent/queue?status=${currentTab}`, {
     headers: { Authorization: `Bearer ${token}` }
   });
-  if (!r.ok) return;
+  if (!r.ok) {
+    console.error('loadQueue failed:', r.status, r.statusText);
+    document.getElementById('queueContainer').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">⚠️</div>
+        <div class="empty-title">Could not load jobs</div>
+        <div class="empty-sub">Status ${r.status} — <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
+      </div>`;
+    return;
+  }
   const data = await r.json();
   renderQueue(data.items || []);
 
@@ -896,7 +905,8 @@ async function sendChat() {
     hideTyping();
 
     if (!r.ok) {
-      appendAgentMsg("Sorry, I couldn't reach the server. Try again in a moment.");
+      const errData = await r.json().catch(() => ({}));
+      appendAgentMsg(`Sorry, something went wrong (${r.status}${errData.error ? ': ' + errData.error : ''}). Try again in a moment.`);
     } else {
       const data = await r.json();
       const reply = data.reply || "I didn't quite get that — could you rephrase?";
