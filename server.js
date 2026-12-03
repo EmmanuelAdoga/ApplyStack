@@ -3972,8 +3972,74 @@ async function runAgentForUser(userId) {
     const queued = [];
     const resumeText = JSON.stringify(vault);
 
+    // Build resume HTML from vault data (real name/contact/experience) + AI-tailored summary
+    async function buildAgentResumeHtml(job, jd) {
+      const p = vault?.personal || {};
+      const name = p.name || '';
+      const email = p.email || '';
+      const phone = p.phone || '';
+      const location = p.location || p.city || '';
+      const linkedin = p.linkedin || '';
+      const titleLine = p.title || job.title || '';
+      const rawSkills = vault?.skills;
+      const skillsArr = Array.isArray(rawSkills)
+        ? rawSkills : typeof rawSkills === 'string'
+        ? rawSkills.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const experience = vault?.experience || [];
+      const education = vault?.education || [];
+
+      // AI: tailored professional summary only (fast, focused)
+      let summary = p.summary || p.about || '';
+      if (CLAUDE_KEY && jd) {
+        try {
+          const sumRes = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 200,
+              system: 'Write a 2-3 sentence professional summary for this candidate tailored to the job. Use ONLY facts from the profile — never invent details. Plain text only, no HTML.',
+              messages: [{ role: 'user', content: `CANDIDATE: ${name}, ${titleLine}. Skills: ${skillsArr.slice(0,10).join(', ')}. Experience: ${experience.slice(0,2).map(e=>`${e.role||e.title} at ${e.company}`).join('; ')}.\n\nJOB: ${job.company} — ${job.title}\nJD EXCERPT: ${jd.slice(0,800)}` }] }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (sumRes.ok) { const sd = await sumRes.json(); summary = sd.content?.[0]?.text || summary; }
+        } catch {}
+      }
+
+      const contactLine = [email, phone, location, linkedin].filter(Boolean).join(' &nbsp;|&nbsp; ');
+      const expHtml = experience.map(exp => {
+        const bullets = (exp.highlights || exp.bullets || []).map(h => `<li style="margin:2px 0">${h}</li>`).join('');
+        return `<div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <strong>${exp.role || exp.title || ''}</strong>
+            <span style="font-size:9pt;color:#555">${exp.startDate||''} – ${exp.endDate||'Present'}</span>
+          </div>
+          <div style="font-style:italic;color:#333;font-size:9.5pt">${exp.company||''}</div>
+          ${bullets ? `<ul style="margin:4px 0 0 16px;padding:0;font-size:9.5pt">${bullets}</ul>` : ''}
+        </div>`;
+      }).join('');
+      const eduHtml = education.map(edu => `
+        <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline">
+          <div><strong>${edu.degree||''}</strong>${edu.field||edu.major ? ' · '+(edu.field||edu.major) : ''}<br><span style="color:#333;font-size:9.5pt">${edu.school||edu.institution||''}</span></div>
+          <span style="font-size:9pt;color:#555">${edu.year||edu.endDate||''}</span>
+        </div>`).join('');
+
+      const sec = (title, body) => body ? `<div style="margin-bottom:14px">
+        <div style="font-size:11pt;font-weight:700;text-transform:uppercase;letter-spacing:.8px;border-bottom:1.5px solid #000;padding-bottom:2px;margin-bottom:7px">${title}</div>
+        ${body}</div>` : '';
+
+      return `<div style="font-family:Calibri,Georgia,serif;max-width:760px;margin:0 auto;padding:28px 36px;color:#1a1a1a;font-size:10.5pt;line-height:1.45">
+        <div style="text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #000">
+          <div style="font-size:17pt;font-weight:700;letter-spacing:1px;text-transform:uppercase">${name}</div>
+          ${titleLine ? `<div style="font-size:10pt;color:#444;margin-top:3px">${titleLine}</div>` : ''}
+          ${contactLine ? `<div style="font-size:9pt;color:#555;margin-top:4px">${contactLine}</div>` : ''}
+        </div>
+        ${sec('Professional Summary', summary ? `<p style="margin:0">${summary}</p>` : '')}
+        ${sec('Professional Experience', expHtml)}
+        ${sec('Skills', skillsArr.length ? `<div style="font-size:9.5pt">${skillsArr.join(' &nbsp;·&nbsp; ')}</div>` : '')}
+        ${sec('Education', eduHtml)}
+      </div>`;
+    }
+
     for (const job of candidates) {
-      let finalScore = job.localScore || 0;
       let atsScore = null, resumeHtml = null, coverHtml = null;
       if (CLAUDE_KEY && job.description) {
         try {
@@ -3985,31 +4051,26 @@ async function runAgentForUser(userId) {
               messages: [{ role: 'user', content: `JD:\n${job.description.slice(0,2000)}\n\nRESUME:\n${resumeText.slice(0,2000)}` }] }),
             signal: AbortSignal.timeout(15000),
           });
-          if (scoreRes.ok) { const sd = await scoreRes.json(); const p = JSON.parse(sd.content?.[0]?.text||'{}'); atsScore = p.score??null; }
-        } catch(e) {}
+          if (scoreRes.ok) { const sd = await scoreRes.json(); try { atsScore = JSON.parse(sd.content?.[0]?.text||'{}').score??null; } catch {} }
+        } catch {}
         if (atsScore !== null && atsScore < cfg.min_ats) continue;
+
+        // Build resume from real vault data + AI summary
+        try { resumeHtml = await buildAgentResumeHtml(job, job.description); } catch(e) { console.error('buildAgentResumeHtml error:', e.message); }
+
+        // Cover letter — use real name and job details
         try {
-          const rRes = await fetch('https://api.anthropic.com/v1/messages', {
-            method: 'POST',
-            headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-            body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2000,
-              system: 'You are a professional resume writer. Given a career profile and job description, produce a tailored one-page resume in clean HTML. Front-load experience bullets with keywords from the JD. Return HTML only.',
-              messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,3000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,2000)}` }] }),
-            signal: AbortSignal.timeout(25000),
-          });
-          if (rRes.ok) { const rd = await rRes.json(); resumeHtml = rd.content?.[0]?.text||null; }
-        } catch(e) {}
-        try {
+          const p = vault?.personal || {};
           const clRes = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
             body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 800,
-              system: 'You are a professional cover letter writer. Write a concise tailored cover letter (3 paragraphs) based on the profile and job. Return plain HTML only.',
-              messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,2000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,1500)}` }] }),
+              system: 'Write a concise tailored cover letter (3 paragraphs). Use ONLY facts from the candidate profile — never invent details. Address it to the hiring team at the company. Output clean HTML paragraphs only (no <html>/<body>, just <p> tags).',
+              messages: [{ role: 'user', content: `CANDIDATE NAME: ${p.name||'[Name]'}. PROFILE SUMMARY: ${p.summary||p.about||''}. SKILLS: ${(Array.isArray(vault?.skills)?vault.skills:String(vault?.skills||'')).slice(0,200)}. RECENT ROLE: ${(vault?.experience||[])[0]?.role||''} at ${(vault?.experience||[])[0]?.company||''}.\n\nJOB: ${job.title} at ${job.company}\nJD: ${(job.description||'').slice(0,1200)}` }] }),
             signal: AbortSignal.timeout(20000),
           });
           if (clRes.ok) { const cld = await clRes.json(); coverHtml = cld.content?.[0]?.text||null; }
-        } catch(e) {}
+        } catch {}
       }
       const qId = crypto.randomUUID();
       await pool.query(

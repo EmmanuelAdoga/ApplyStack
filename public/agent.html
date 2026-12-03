@@ -98,10 +98,17 @@
     .stat-num{font-size:1.8rem;font-weight:900;color:var(--navy)}
     .stat-label{font-size:.75rem;font-weight:700;color:var(--gray400);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
 
-    /* Tabs */
-    .tabs{display:flex;gap:4px;background:var(--gray100);padding:4px;border-radius:10px;margin-bottom:20px}
-    .tab{flex:1;padding:8px;text-align:center;font-size:.85rem;font-weight:700;color:var(--gray600);border-radius:7px;cursor:pointer;border:none;background:none;font-family:inherit;transition:all .15s}
-    .tab.active{background:#fff;color:var(--indigo);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+    /* Kanban board */
+    .kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start;margin-bottom:20px}
+    @media(max-width:800px){.kanban{grid-template-columns:1fr}}
+    .kban-col{background:var(--gray50);border:1.5px solid var(--gray200);border-radius:14px;overflow:hidden;min-height:200px}
+    .kban-hdr{padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1.5px solid var(--gray200);position:sticky;top:0;background:inherit;z-index:1}
+    .kban-hdr-label{font-size:.85rem;font-weight:800;flex:1}
+    .kban-count{background:var(--gray200);color:var(--gray600);font-size:.72rem;font-weight:800;min-width:20px;height:20px;border-radius:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+    .kban-pending .kban-hdr{background:#fffbeb;border-color:#fde68a}.kban-pending .kban-hdr-label{color:#92400e}.kban-pending .kban-count{background:#fde68a;color:#92400e}
+    .kban-approved .kban-hdr{background:#f0fdf4;border-color:#bbf7d0}.kban-approved .kban-hdr-label{color:#166534}.kban-approved .kban-count{background:#bbf7d0;color:#166534}
+    .kban-applied .kban-hdr{background:#eef2ff;border-color:#c7d2fe}.kban-applied .kban-hdr-label{color:#3730a3}.kban-applied .kban-count{background:#c7d2fe;color:#3730a3}
+    .kban-body{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:620px;overflow-y:auto}
 
     /* Job card */
     .job-card{background:#fff;border:1.5px solid var(--gray200);border-radius:14px;padding:18px;margin-bottom:12px;transition:all .15s}
@@ -305,24 +312,54 @@
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab active" id="tab-pending" onclick="switchTab('pending',this)">⏳ Pending</button>
-        <button class="tab" id="tab-approved" onclick="switchTab('approved',this)">✅ Approved</button>
-        <button class="tab" id="tab-applied" onclick="switchTab('applied',this)">🚀 Applied</button>
-        <button class="tab" id="tab-rejected" onclick="switchTab('rejected',this)">❌ Rejected</button>
-      </div>
-
       <div class="filter-bar">
         <input class="filter-input" id="filterInput" type="text" placeholder="🔍 Filter by role, company, or keyword…" oninput="onFilterInput(this.value)"/>
         <button class="filter-clear" id="filterClearBtn" onclick="clearFilter()" style="display:none">✕ Clear</button>
       </div>
       <div class="filter-hint" id="filterHint" style="display:none"></div>
 
-      <div id="queueContainer">
-        <div class="empty">
-          <div class="empty-icon">🤖</div>
-          <div class="empty-title">No jobs in queue yet</div>
-          <div class="empty-sub">Configure your agent and click "Run Agent Now" to find matching jobs.<br><br>Or ask the agent chat (bottom right) to find jobs for you! 💬</div>
+      <div class="kanban">
+        <!-- Pending column -->
+        <div class="kban-col kban-pending" id="col-pending">
+          <div class="kban-hdr">
+            <span>⏳</span>
+            <span class="kban-hdr-label">Pending Review</span>
+            <span class="kban-count" id="kban-count-pending">—</span>
+          </div>
+          <div class="kban-body" id="kban-body-pending">
+            <div class="empty" style="padding:30px 10px">
+              <div class="empty-icon" style="font-size:2rem">⏳</div>
+              <div class="empty-sub">Run the agent to find matching jobs</div>
+            </div>
+          </div>
+        </div>
+        <!-- Approved column -->
+        <div class="kban-col kban-approved" id="col-approved">
+          <div class="kban-hdr">
+            <span>✅</span>
+            <span class="kban-hdr-label">Approved — Ready to Apply</span>
+            <span class="kban-count" id="kban-count-approved">—</span>
+          </div>
+          <div class="kban-body" id="kban-body-approved">
+            <div class="empty" style="padding:30px 10px">
+              <div class="empty-icon" style="font-size:2rem">✅</div>
+              <div class="empty-sub">Approve pending jobs to see them here</div>
+            </div>
+          </div>
+        </div>
+        <!-- Applied column -->
+        <div class="kban-col kban-applied" id="col-applied">
+          <div class="kban-hdr">
+            <span>🚀</span>
+            <span class="kban-hdr-label">Applied</span>
+            <span class="kban-count" id="kban-count-applied">—</span>
+          </div>
+          <div class="kban-body" id="kban-body-applied">
+            <div class="empty" style="padding:30px 10px">
+              <div class="empty-icon" style="font-size:2rem">🚀</div>
+              <div class="empty-sub">Applications you submit will appear here</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -368,7 +405,7 @@
 'use strict';
 const BACKEND = 'https://tailorcv-onb9.onrender.com';
 let token = localStorage.getItem('tc_token') || '';
-let currentTab = 'pending';
+let currentTab = 'pending'; // kept for chat context compatibility
 let saveTimer = null;
 let chatHistory = [];
 let chatOpen = false;
@@ -495,114 +532,108 @@ async function runNow() {
   }, 300);
 }
 
-// ── Load queue ────────────────────────────────────────────────
+// ── Kanban: job stores per column ─────────────────────────────
+const kbanJobs = { pending: [], approved: [], applied: [] };
+
+// ── Load all kanban columns in parallel ───────────────────────
 async function loadQueue() {
-  const container = document.getElementById('queueContainer');
-  try {
-    const r = await fetch(`${BACKEND}/api/agent/queue?status=${currentTab}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!r.ok) {
-      console.error('loadQueue failed:', r.status, r.statusText);
-      container.innerHTML = `
-        <div class="empty">
-          <div class="empty-icon">⚠️</div>
-          <div class="empty-title">Could not load jobs (${r.status})</div>
-          <div class="empty-sub"><button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="loadQueue()">Retry</button></div>
-        </div>`;
-      return;
-    }
-    const data = await r.json();
-    renderQueue(data.items || []);
-  } catch(e) {
-    console.error('loadQueue exception:', e);
-    const safeMsg = String(e.message).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    container.innerHTML = `
-      <div class="empty">
-        <div class="empty-icon">⚠️</div>
-        <div class="empty-title">Queue load error</div>
-        <div class="empty-sub" style="font-family:monospace;font-size:.8rem">${safeMsg}</div>
-        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="loadQueue()">Retry</button></div>
-      </div>`;
-  }
-
-  // Update stat counts (independent fetches, don't block render)
-  ['pending','approved','applied'].forEach(async s => {
-    try {
-      const cr = await fetch(`${BACKEND}/api/agent/queue?status=${s}&count=1`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!cr.ok) return;
-      const cd = await cr.json();
-      const count = cd.count ?? (cd.items||[]).length;
-      const el = document.getElementById(`stat${s.charAt(0).toUpperCase()+s.slice(1)}`);
-      if (el) el.textContent = count;
-      if (s === 'pending' && count > 0) {
-        const badge = document.getElementById('chatBadge');
-        if (badge) { badge.textContent = count; badge.classList.add('show'); }
-      }
-    } catch {}
-  });
-}
-
-const EMPTY_STATES = {
-  pending:  { icon:'⏳', title:'No pending jobs', sub:'Run the agent to find new matching jobs, or ask ApplyAgent to search for you.' },
-  approved: { icon:'✅', title:'No approved jobs', sub:'Review pending jobs and approve the ones that look like a good fit.' },
-  applied:  { icon:'🚀', title:'No applications yet', sub:'Approve jobs then click "Apply Now" to open the posting and mark yourself as applied.' },
-  rejected: { icon:'❌', title:'No rejected jobs', sub:'Jobs you skip will appear here.' },
-};
-
-function renderQueue(items) {
-  currentJobs = items; // store for chat context + filtering
+  const statuses = ['pending', 'approved', 'applied'];
+  await Promise.all(statuses.map(s => loadColumn(s)));
   applyFilterToDOM();
 }
 
+async function loadColumn(status) {
+  const body = document.getElementById(`kban-body-${status}`);
+  if (!body) return;
+  try {
+    const r = await fetch(`${BACKEND}/api/agent/queue?status=${status}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!r.ok) {
+      kbanJobs[status] = [];
+      body.innerHTML = `<div class="empty" style="padding:20px 10px"><div>⚠️ Failed to load (${r.status})</div><div style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="loadColumn('${status}').then(applyFilterToDOM)">Retry</button></div></div>`;
+      return;
+    }
+    const data = await r.json();
+    kbanJobs[status] = data.items || [];
+    // update stat card & kban badge count
+    const count = kbanJobs[status].length;
+    const capStatus = status.charAt(0).toUpperCase()+status.slice(1);
+    const statEl = document.getElementById(`stat${capStatus}`);
+    if (statEl) statEl.textContent = count;
+    const kbCount = document.getElementById(`kban-count-${status}`);
+    if (kbCount) kbCount.textContent = count;
+    if (status === 'pending' && count > 0) {
+      const badge = document.getElementById('chatBadge');
+      if (badge) { badge.textContent = count; badge.classList.add('show'); }
+    }
+  } catch(e) {
+    kbanJobs[status] = [];
+    const safe = String(e.message).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    body.innerHTML = `<div class="empty" style="padding:20px 10px;font-size:.8rem;font-family:monospace">${safe}</div>`;
+  }
+}
+
+// currentJobs = all jobs across all columns (for chat context)
+function getAllJobs() { return [...kbanJobs.pending, ...kbanJobs.approved, ...kbanJobs.applied]; }
+
 function applyFilterToDOM() {
-  const container = document.getElementById('queueContainer');
   const q = filterQuery.trim().toLowerCase();
-  const items = q
-    ? currentJobs.filter(j =>
-        (j.role||'').toLowerCase().includes(q) ||
-        (j.company||'').toLowerCase().includes(q) ||
-        (j.location||'').toLowerCase().includes(q))
-    : currentJobs;
+  let totalVisible = 0;
+  let totalAll = 0;
+
+  ['pending','approved','applied'].forEach(status => {
+    const body = document.getElementById(`kban-body-${status}`);
+    if (!body) return;
+    const all = kbanJobs[status] || [];
+    totalAll += all.length;
+    const items = q
+      ? all.filter(j =>
+          (j.role||'').toLowerCase().includes(q) ||
+          (j.company||'').toLowerCase().includes(q) ||
+          (j.location||'').toLowerCase().includes(q))
+      : all;
+    totalVisible += items.length;
+
+    const EMPTY_MSGS = {
+      pending:  { icon:'⏳', sub:'Run the agent to find matching jobs' },
+      approved: { icon:'✅', sub:'Approve pending jobs to see them here' },
+      applied:  { icon:'🚀', sub:'Applications you submit will appear here' },
+    };
+    const e = EMPTY_MSGS[status];
+
+    if (!items.length) {
+      if (!all.length && !q) {
+        body.innerHTML = `<div class="empty" style="padding:30px 10px"><div class="empty-icon" style="font-size:2rem">${e.icon}</div><div class="empty-sub">${e.sub}</div></div>`;
+      } else {
+        body.innerHTML = `<div class="empty" style="padding:20px 10px"><div>No matches for "${filterQuery}"</div></div>`;
+      }
+    } else {
+      try {
+        body.innerHTML = items.map(job => jobCard(job)).join('');
+      } catch(err) {
+        body.innerHTML = `<div class="empty" style="padding:20px 10px">⚠️ Render error: ${err.message}</div>`;
+      }
+    }
+    // update kban count badge
+    const kbCount = document.getElementById(`kban-count-${status}`);
+    if (kbCount) kbCount.textContent = q ? `${items.length}/${all.length}` : all.length;
+  });
 
   const hint = document.getElementById('filterHint');
   if (hint) {
     if (q) {
       hint.style.display = 'block';
-      hint.textContent = `Showing ${items.length} of ${currentJobs.length} jobs matching "${filterQuery}"`;
+      hint.textContent = `Showing ${totalVisible} of ${totalAll} jobs matching "${filterQuery}"`;
     } else {
       hint.style.display = 'none';
     }
   }
-
-  if (!items.length) {
-    if (!currentJobs.length) {
-      const e = EMPTY_STATES[currentTab] || EMPTY_STATES.pending;
-      container.innerHTML = `
-        <div class="empty">
-          <div class="empty-icon">${e.icon}</div>
-          <div class="empty-title">${e.title}</div>
-          <div class="empty-sub">${e.sub}</div>
-        </div>`;
-    } else {
-      container.innerHTML = `
-        <div class="empty">
-          <div class="empty-icon">🔍</div>
-          <div class="empty-title">No matches for "${filterQuery}"</div>
-          <div class="empty-sub">Try a different keyword or <button class="btn btn-ghost btn-sm" style="display:inline-flex;padding:4px 10px" onclick="clearFilter()">clear the filter</button></div>
-        </div>`;
-    }
-    return;
-  }
-  try {
-    container.innerHTML = items.map(job => jobCard(job)).join('');
-  } catch(e) {
-    console.error('jobCard render error:', e);
-    container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Render error</div><div class="empty-sub">${e.message}</div></div>`;
-  }
 }
+
+// for chat context compatibility
+var currentJobs = [];
+function refreshCurrentJobs() { currentJobs = getAllJobs(); }
 
 function onFilterInput(val) {
   filterQuery = val;
@@ -710,7 +741,8 @@ async function approve(id, btn) {
   });
   if (r.ok) {
     logLine('Job approved — click Apply Now when ready to apply', 'ok');
-    loadQueue();
+    await Promise.all([loadColumn('pending'), loadColumn('approved')]);
+    applyFilterToDOM();
   } else {
     btn.disabled = false; btn.textContent = '✅ Approve';
   }
@@ -720,7 +752,11 @@ async function approveById(id) {
   const r = await fetch(`${BACKEND}/api/agent/approve/${id}`, {
     method: 'POST', headers: { Authorization: `Bearer ${token}` }
   });
-  if (r.ok) { logLine(`Approved job ${id}`, 'ok'); loadQueue(); }
+  if (r.ok) {
+    logLine(`Approved job ${id}`, 'ok');
+    await Promise.all([loadColumn('pending'), loadColumn('approved')]);
+    applyFilterToDOM();
+  }
 }
 
 async function rejectById(id) {
@@ -729,11 +765,12 @@ async function rejectById(id) {
     body: JSON.stringify({ notes: 'Skipped via chat' })
   });
   logLine(`Skipped job ${id}`, 'info');
-  loadQueue();
+  await loadColumn('pending');
+  applyFilterToDOM();
 }
 
 async function approveAllAbove(minScore) {
-  const eligible = currentJobs.filter(j => j.status === 'pending' && (j.ats_score||0) >= minScore);
+  const eligible = (kbanJobs.pending||[]).filter(j => (j.ats_score||0) >= minScore);
   if (!eligible.length) {
     logLine(`No pending jobs with ATS ≥ ${minScore}%`, 'warn');
     return;
@@ -746,7 +783,8 @@ async function approveAllAbove(minScore) {
     await new Promise(r => setTimeout(r, 150)); // small delay between calls
   }
   logLine(`Done — ${eligible.length} jobs approved`, 'ok');
-  loadQueue();
+  await Promise.all([loadColumn('pending'), loadColumn('approved')]);
+  applyFilterToDOM();
 }
 
 async function markApplied(id, btn) {
@@ -758,7 +796,9 @@ async function markApplied(id, btn) {
   });
   if (r.ok) {
     logLine('Application marked as applied — logged to Tracker ✓', 'ok');
-    setTimeout(() => { switchTabByName('applied'); }, 700);
+    await Promise.all([loadColumn('approved'), loadColumn('applied')]);
+    applyFilterToDOM();
+    document.getElementById('col-applied')?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
   } else {
     btn.disabled = false; btn.textContent = '✅ Mark as Applied';
   }
@@ -786,10 +826,8 @@ async function reject(id, btn) {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ notes: 'Rejected by user' })
   });
-  document.getElementById(`card-${id}`).classList.add('rejected');
-  document.getElementById(`card-${id}`).querySelector('.job-actions').innerHTML =
-    '<span class="pill pill-red">❌ Skipped</span>';
-  loadQueue();
+  await loadColumn('pending');
+  applyFilterToDOM();
 }
 
 function togglePreview(id) {
@@ -808,16 +846,13 @@ function showPreviewTab(jobId, tab, btn) {
 
 function switchTab(tab, btn) {
   currentTab = tab;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  loadQueue();
+  // scroll the kanban column into view
+  document.getElementById(`col-${tab}`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
 }
 
 function switchTabByName(tab) {
   currentTab = tab;
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(`tab-${tab}`)?.classList.add('active');
-  loadQueue();
+  document.getElementById(`col-${tab}`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
 }
 
 // ── Log helpers ───────────────────────────────────────────────
@@ -912,7 +947,7 @@ async function sendChat() {
       approved: parseInt(document.getElementById('statApproved')?.textContent)||0,
       applied:  parseInt(document.getElementById('statApplied')?.textContent)||0,
     },
-    jobs: currentJobs.map(j => ({
+    jobs: getAllJobs().map(j => ({
       id: j.id, role: j.role, company: j.company,
       ats_score: j.ats_score, location: j.location, status: j.status
     }))
