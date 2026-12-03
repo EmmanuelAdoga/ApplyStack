@@ -3216,7 +3216,7 @@ app.post('/api/autoapply/run', requireAuth, aiLimiter, async (req, res) => {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
             body: JSON.stringify({
-              model: 'claude-haiku-20240307', max_tokens: 256,
+              model: 'claude-haiku-4-5-20251001', max_tokens: 256,
               system: 'ATS scoring engine. Return only JSON: {"score":<0-100>}',
               messages: [{ role: 'user', content: `JD:\n${jdText.slice(0,2000)}\nRESUME:\n${profileText.slice(0,2000)}` }],
             }),
@@ -3241,7 +3241,7 @@ app.post('/api/autoapply/run', requireAuth, aiLimiter, async (req, res) => {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
             body: JSON.stringify({
-              model: 'claude-haiku-20240307', max_tokens: 1500,
+              model: 'claude-haiku-4-5-20251001', max_tokens: 1500,
               system: 'Resume engine. Return a tailored resume as an HTML fragment starting with <div class="resume">. After the HTML output SCORE:<0-100>.',
               messages: [{ role: 'user', content: `VAULT:\n${JSON.stringify(vault).slice(0,3000)}\nJOB (${rj.company}—${rj.title}):\n${jdText.slice(0,2000)}` }],
             }),
@@ -3377,7 +3377,7 @@ No markdown, no extra text — raw JSON only.`;
       method: 'POST',
       headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-haiku-20240307',
+        model: 'claude-haiku-4-5-20251001',
         max_tokens: 512,
         system: systemPrompt,
         messages: [{ role: 'user', content: userMsg }],
@@ -3423,7 +3423,7 @@ No markdown, no extra text — raw JSON only.`;
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-20240307',
+        model: 'claude-haiku-4-5-20251001',
         max_tokens: 512,
         system: systemPrompt,
         messages: [{ role: 'user', content: userMsg }],
@@ -3898,9 +3898,15 @@ async function runAgentForUser(userId) {
     const serperKey  = process.env.SERPER_API_KEY;
     const stopWords  = new Set(['in','at','the','and','or','of','for','a','an','to','with','on','by','as','is','are']);
     const queryKeywords = cfg.job_title.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    const rawVaultSkills = vault?.skills;
+    const skillsArr = Array.isArray(rawVaultSkills)
+      ? rawVaultSkills
+      : typeof rawVaultSkills === 'string'
+        ? rawVaultSkills.split(',').map(s => s.trim()).filter(Boolean)
+        : [];
     const vaultSkills = [
-      ...(vault.skills || []),
-      ...(vault.experience || []).flatMap(e => (e.highlights || [])),
+      ...skillsArr,
+      ...(vault?.experience || []).flatMap(e => (e.highlights || [])),
     ].map(s => s.toLowerCase()).filter((s, i, a) => s.length > 3 && a.indexOf(s) === i).slice(0, 50);
 
     // Search all sources in parallel
@@ -3977,7 +3983,7 @@ async function runAgentForUser(userId) {
           const scoreRes = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 256,
+            body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 256,
               system: 'Return ONLY valid JSON: {"score":<0-100>}',
               messages: [{ role: 'user', content: `JD:\n${job.description.slice(0,2000)}\n\nRESUME:\n${resumeText.slice(0,2000)}` }] }),
             signal: AbortSignal.timeout(15000),
@@ -3989,7 +3995,7 @@ async function runAgentForUser(userId) {
           const rRes = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 2000,
+            body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2000,
               system: 'You are a professional resume writer. Given a career profile and job description, produce a tailored one-page resume in clean HTML. Front-load experience bullets with keywords from the JD. Return HTML only.',
               messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,3000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,2000)}` }] }),
             signal: AbortSignal.timeout(25000),
@@ -4000,7 +4006,7 @@ async function runAgentForUser(userId) {
           const clRes = await fetch('https://api.anthropic.com/v1/messages', {
             method: 'POST',
             headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-            body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 800,
+            body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 800,
               system: 'You are a professional cover letter writer. Write a concise tailored cover letter (3 paragraphs) based on the profile and job. Return plain HTML only.',
               messages: [{ role: 'user', content: `PROFILE:\n${resumeText.slice(0,2000)}\n\nJOB: ${job.title} at ${job.company}\nJD:\n${job.description.slice(0,1500)}` }] }),
             signal: AbortSignal.timeout(20000),
@@ -4094,7 +4100,7 @@ Rules:
     const aiResp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: 'claude-haiku-20240307', max_tokens: 600, system: systemPrompt, messages: msgs }),
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 600, system: systemPrompt, messages: msgs }),
       signal: AbortSignal.timeout(20000),
     });
     if (!aiResp.ok) return res.status(500).json({ error: 'AI unavailable' });
