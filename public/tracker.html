@@ -340,6 +340,31 @@
       .viewer-box { height:95vh; border-radius:16px; }
       .viewer-body .viewer-docx { padding:24px 20px; }
     }
+
+    /* ── Dark background (matches landing page) ─────────────────── */
+    html { background:#060e1c; min-height:100%; }
+    html::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background: linear-gradient(160deg, #080f20 0%, #0d1b35 35%, #0e1f3a 60%, #090d1e 100%);
+    }
+    html::after {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        radial-gradient(ellipse 65% 55% at 12% 18%, rgba(91,99,240,.32) 0%, transparent 55%),
+        radial-gradient(ellipse 55% 50% at 88% 78%, rgba(13,148,136,.24) 0%, transparent 52%),
+        radial-gradient(ellipse 45% 40% at 55% 48%, rgba(124,58,237,.14) 0%, transparent 58%);
+      animation:auroraShift 20s ease-in-out infinite alternate;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size:28px 28px;
+    }
+    @keyframes auroraShift {
+      0%   { opacity:1; transform:scale(1) translateX(0); }
+      50%  { opacity:.8; transform:scale(1.04) translateX(-20px); }
+      100% { opacity:1; transform:scale(.97) translateX(15px); }
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>

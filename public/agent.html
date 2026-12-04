@@ -15,26 +15,26 @@
       --red:#991b1b;--red-bg:#fef2f2;--amber:#92400e;--amber-bg:#fffbeb;
       --radius:12px;
     }
-    body{font-family:'Inter',system-ui,sans-serif;background:var(--gray50);color:var(--gray800);min-height:100vh}
+    body{font-family:'Inter',system-ui,sans-serif;background:transparent;color:var(--gray800);min-height:100vh}
 
     /* Nav */
-    nav{background:#fff;border-bottom:1px solid var(--gray200);padding:14px 28px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+    nav{background:rgba(6,14,28,.82);border-bottom:1px solid rgba(255,255,255,.08);padding:14px 28px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
     .logo{font-size:1.3rem;font-weight:900;color:var(--navy);text-decoration:none}
     .logo span{color:var(--indigo)}
     .nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
-    .nav-link{font-size:.9rem;color:var(--gray600);text-decoration:none;font-weight:500;padding:6px 10px;border-radius:8px}
-    .nav-link:hover{background:var(--gray100)}
-    .nav-link.active{color:var(--indigo);font-weight:700}
+    .nav-link{font-size:.9rem;color:rgba(255,255,255,.7);text-decoration:none;font-weight:500;padding:6px 10px;border-radius:8px}
+    .nav-link:hover{background:rgba(255,255,255,.08)}
+    .nav-link.active{color:#818cf8;font-weight:700}
     .btn-nav{padding:9px 20px;background:var(--indigo);color:#fff;border-radius:50px;font-size:.88rem;font-weight:700;text-decoration:none}
-    #navUser{font-size:.88rem;color:var(--gray600);font-weight:600}
+    #navUser{font-size:.88rem;color:rgba(255,255,255,.6);font-weight:600}
 
-    main{max-width:1360px;margin:0 auto;padding:36px 24px 100px}
+    main{max-width:1360px;margin:0 auto;padding:36px 24px 100px;position:relative;z-index:1}
 
     /* Page header */
     .page-hdr{margin-bottom:32px}
-    .page-title{font-size:1.9rem;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:12px}
+    .page-title{font-size:1.9rem;font-weight:900;color:#fff;display:flex;align-items:center;gap:12px}
     .badge{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;font-size:.7rem;font-weight:800;padding:3px 10px;border-radius:50px;letter-spacing:.06em;text-transform:uppercase}
-    .page-sub{font-size:.95rem;color:var(--gray600);margin-top:6px;line-height:1.6}
+    .page-sub{font-size:.95rem;color:rgba(255,255,255,.55);margin-top:6px;line-height:1.6}
 
     /* Layout */
     .layout{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
@@ -199,6 +199,31 @@
     .chat-send{width:38px;height:38px;background:linear-gradient(135deg,#7c3aed,#4f6ef7);border:none;border-radius:50%;cursor:pointer;color:#fff;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
     .chat-send:hover{opacity:.85}
     .chat-send:disabled{opacity:.4;cursor:not-allowed}
+
+    /* ── Dark background (matches landing page) ─────────────────── */
+    html { background:#060e1c; min-height:100%; }
+    html::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background: linear-gradient(160deg, #080f20 0%, #0d1b35 35%, #0e1f3a 60%, #090d1e 100%);
+    }
+    html::after {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        radial-gradient(ellipse 65% 55% at 12% 18%, rgba(91,99,240,.32) 0%, transparent 55%),
+        radial-gradient(ellipse 55% 50% at 88% 78%, rgba(13,148,136,.24) 0%, transparent 52%),
+        radial-gradient(ellipse 45% 40% at 55% 48%, rgba(124,58,237,.14) 0%, transparent 58%);
+      animation:auroraShift 20s ease-in-out infinite alternate;
+    }
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+      background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
+      background-size:28px 28px;
+    }
+    @keyframes auroraShift {
+      0%   { opacity:1; transform:scale(1) translateX(0); }
+      50%  { opacity:.8; transform:scale(1.04) translateX(-20px); }
+      100% { opacity:1; transform:scale(.97) translateX(15px); }
+    }
   </style>
 </head>
 <body>
