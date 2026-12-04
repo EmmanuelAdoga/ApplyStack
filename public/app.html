@@ -3499,6 +3499,78 @@
 
 </script>
 <script src="app.js?v=14"></script>
+<script>
+// ── PDF download override ──────────────────────────────────────────────
+// html2pdf/html2canvas produces blank PDFs when the page has dark
+// position:fixed backgrounds (aurora gradient gets captured over content).
+// Replace with a clean print-window approach instead.
+(function() {
+  function printHtml(htmlContent, filename) {
+    if (!htmlContent || !htmlContent.trim()) {
+      alert('No content to print — please build your resume first.');
+      return;
+    }
+    var win = window.open('', '_blank', 'width=900,height=1100');
+    if (!win) { alert('Pop-up blocked — please allow pop-ups for this site.'); return; }
+    win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<title>' + (filename || 'Document') + '</title>' +
+      '<style>' +
+        'html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Calibri,Georgia,serif;font-size:11pt}' +
+        'body{padding:20mm 25mm}' +
+        'h1,h2,h3{margin:.4em 0 .2em}' +
+        'p,li{line-height:1.5;margin:.3em 0}' +
+        'hr{border:none;border-top:1px solid #ccc;margin:8px 0}' +
+        'section,div{box-sizing:border-box}' +
+        /* resume/cover-letter specific */
+        '.resume,.cover-letter{max-width:100%}' +
+        'table{width:100%;border-collapse:collapse}' +
+        'td,th{padding:3px 6px;vertical-align:top}' +
+        '@media print{' +
+          'html,body{margin:0;padding:0}' +
+          'body{padding:12mm 18mm}' +
+          '@page{size:letter;margin:0}' +
+        '}' +
+      '</style></head><body>' + htmlContent + '</body></html>');
+    win.document.close();
+    win.focus();
+    // slight delay so fonts/layout settle before the dialog opens
+    setTimeout(function(){ win.print(); }, 600);
+  }
+
+  // grab resume HTML — check preview modal first, then global fallbacks
+  function getResumeHtml() {
+    var pv = document.getElementById('pvPage');
+    if (pv && pv.innerHTML.trim()) return pv.innerHTML;
+    // common global variables app.js might use
+    return window.lastResumeHtml || window.builtResumeHtml || window._resumeHtml || '';
+  }
+
+  function getCoverHtml() {
+    var pv = document.getElementById('clPvPage');
+    if (pv && pv.innerHTML.trim()) return pv.innerHTML;
+    return window.lastCoverHtml || window.builtCoverHtml || window._coverHtml || '';
+  }
+
+  // Override card-level buttons (main results area)
+  window.downloadResumePDF = function(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    printHtml(getResumeHtml(), 'Resume');
+  };
+  window.downloadCoverPDF = function(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    printHtml(getCoverHtml(), 'Cover_Letter');
+  };
+
+  // Override preview modal buttons once DOM is ready
+  document.addEventListener('DOMContentLoaded', function() {
+    var pvPdf = document.getElementById('pvPdfBtn');
+    if (pvPdf) pvPdf.addEventListener('click', function() { printHtml(getResumeHtml(), 'Resume'); }, true);
+    var clPdf = document.getElementById('clPdfBtn');
+    if (clPdf) clPdf.addEventListener('click', function() { printHtml(getCoverHtml(), 'Cover_Letter'); }, true);
+  });
+})();
+// ── End PDF override ───────────────────────────────────────────────────
+</script>
 
 <!-- Upgrade Modal -->
 <div id="upgradeModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.72);display:none;align-items:center;justify-content:center;padding:20px">
