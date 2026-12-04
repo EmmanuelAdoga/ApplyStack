@@ -208,7 +208,6 @@
   <div class="nav-right">
     <a href="/app.html" class="nav-link">Build Resume</a>
     <a href="/tracker.html" class="nav-link">Tracker</a>
-    <a href="/autoapply.html" class="nav-link">Auto-Apply</a>
     <a href="/agent.html" class="nav-link active">🤖 ApplyAgent</a>
     <span id="navUser"></span>
     <a href="/app.html" class="btn-nav">Build Resume →</a>
@@ -240,6 +239,14 @@
           <span class="toggle-label">Agent Active</span>
           <label class="toggle">
             <input type="checkbox" id="agentActive" onchange="saveConfig()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <span class="toggle-label">Auto-approve</span>
+          <label class="toggle" title="Jobs above min ATS go straight to Approved">
+            <input type="checkbox" id="autoApprove" onchange="saveConfig()">
             <span class="slider"></span>
           </label>
         </div>
@@ -454,6 +461,7 @@ async function loadConfig() {
     document.getElementById('cfgSchedule').value     = cfg.schedule || 'daily';
     document.getElementById('cfgEmail').value        = cfg.notify_email || '';
     document.getElementById('agentActive').checked   = cfg.active || false;
+    document.getElementById('autoApprove').checked  = cfg.auto_approve || false;
     updateBanner(cfg.active, cfg.last_run_at);
   } catch(e) { console.error('loadConfig error:', e); }
 }
@@ -467,6 +475,7 @@ async function saveConfig() {
     max_days:     parseInt(document.getElementById('cfgDays').value),
     schedule:     document.getElementById('cfgSchedule').value,
     active:       document.getElementById('agentActive').checked,
+    auto_approve: document.getElementById('autoApprove').checked,
     notify_email: document.getElementById('cfgEmail').value.trim() || null,
   };
   await fetch(`${BACKEND}/api/agent/config`, {

@@ -183,6 +183,7 @@ const pool = new Pool({
       max_days     INTEGER NOT NULL DEFAULT 7,
       schedule     TEXT NOT NULL DEFAULT 'daily',
       active       BOOLEAN NOT NULL DEFAULT false,
+      auto_approve BOOLEAN NOT NULL DEFAULT false,
       notify_email TEXT,
       last_run_at  TIMESTAMPTZ,
       created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -209,6 +210,7 @@ const pool = new Pool({
       notes             TEXT
     );
     ALTER TABLE agent_queue ADD COLUMN IF NOT EXISTS applied_at TIMESTAMPTZ;
+    ALTER TABLE agent_configs ADD COLUMN IF NOT EXISTS auto_approve BOOLEAN NOT NULL DEFAULT false;
   `);
   console.log('Database ready.');
 })().catch(err => { console.error('DB init error:', err); process.exit(1); });
@@ -4073,10 +4075,11 @@ async function runAgentForUser(userId) {
         } catch {}
       }
       const qId = crypto.randomUUID();
+      const jobStatus = (cfg.auto_approve && atsScore >= (cfg.min_ats || 65)) ? 'approved' : 'pending';
       await pool.query(
         `INSERT INTO agent_queue (id,user_id,company,role,job_url,location,jd,ats_score,resume_html,cover_letter_html,status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending')`,
-        [qId,userId,job.company||'Unknown',job.title,job.applyUrl||null,job.location||null,job.description||null,atsScore,resumeHtml,coverHtml]
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [qId,userId,job.company||'Unknown',job.title,job.applyUrl||null,job.location||null,job.description||null,atsScore,resumeHtml,coverHtml,jobStatus]
       );
       queued.push({ id:qId, company:job.company, role:job.title, atsScore, applyUrl:job.applyUrl });
       seenKeys.add(`${(job.company||'').toLowerCase()}|${(job.title||'').toLowerCase()}`);
@@ -4197,9 +4200,9 @@ app.get('/api/agent/config', requireAuth, async (req, res) => {
 });
 
 app.post('/api/agent/config', requireAuth, async (req, res) => {
-  const { job_title, location, min_ats, max_days, schedule, active, notify_email } = req.body || {};
-  await pool.query(`INSERT INTO agent_configs (user_id,job_title,location,min_ats,max_days,schedule,active,notify_email,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW()) ON CONFLICT (user_id) DO UPDATE SET job_title=$2,location=$3,min_ats=$4,max_days=$5,schedule=$6,active=$7,notify_email=$8,updated_at=NOW()`,
-    [req.user.id, job_title||'', location||null, min_ats||65, max_days||7, schedule||'daily', active||false, notify_email||null]);
+  const { job_title, location, min_ats, max_days, schedule, active, auto_approve, notify_email } = req.body || {};
+  await pool.query(`INSERT INTO agent_configs (user_id,job_title,location,min_ats,max_days,schedule,active,auto_approve,notify_email,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW()) ON CONFLICT (user_id) DO UPDATE SET job_title=$2,location=$3,min_ats=$4,max_days=$5,schedule=$6,active=$7,auto_approve=$8,notify_email=$9,updated_at=NOW()`,
+    [req.user.id, job_title||'', location||null, min_ats||65, max_days||7, schedule||'daily', active||false, auto_approve||false, notify_email||null]);
   const r = await pool.query(`SELECT * FROM agent_configs WHERE user_id=$1`, [req.user.id]);
   res.json(r.rows[0]);
 });
