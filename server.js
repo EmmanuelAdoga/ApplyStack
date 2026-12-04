@@ -3432,7 +3432,10 @@ No markdown, no extra text — raw JSON only.`;
       }),
     });
     const aiData = await aiRes.json();
-    const raw = aiData.content?.[0]?.text || '{}';
+    if (aiData.error) throw new Error(`AI error: ${aiData.error.message || JSON.stringify(aiData.error)}`);
+    let raw = aiData.content?.[0]?.text || '{}';
+    // Strip markdown code fences (some model versions wrap JSON in ```json ... ```)
+    raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
     let parsed;
     try { parsed = JSON.parse(raw); } catch { parsed = { score: 0, matched: [], missing: [], verdict: raw }; }
     res.json(parsed);
@@ -3481,13 +3484,14 @@ Rules:
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-5',
+        model: 'claude-sonnet-4-6',
         max_tokens: 2048,
         system: systemPrompt,
         messages: [{ role: 'user', content: userMsg }],
       }),
     });
     const aiData = await aiRes.json();
+    if (aiData.error) throw new Error(`AI error: ${aiData.error.message || JSON.stringify(aiData.error)}`);
     const fullText = aiData.content?.[0]?.text || '';
 
     // Split HTML from SCORE line
@@ -3501,6 +3505,63 @@ Rules:
     res.json({ resume_html: resumeHtml, ats_score: atsScore, company, role });
   } catch (e) {
     console.error('POST /api/muse/build-resume error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// POST /api/muse/cover-letter
+// Body: { jd: string, company?: string, role?: string, resume_html?: string }
+// Uses Career Vault (+ optional resume_html for tone reference) to write a tailored cover letter.
+app.post('/api/muse/cover-letter', requireMuseAuth, async (req, res) => {
+  try {
+    const { jd, company, role, resume_html } = req.body || {};
+    if (!jd) return res.status(400).json({ error: 'jd (job description) is required' });
+    if (!CLAUDE_KEY) return res.status(503).json({ error: 'AI service not configured' });
+
+    const userId = req.user.user_id || req.user.id;
+    const r = await pool.query('SELECT career_vault FROM users WHERE id = $1', [userId]);
+    const vault = r.rows[0]?.career_vault;
+    if (!vault) {
+      return res.status(404).json({
+        error: 'No Career Vault found. The user must complete their profile in ApplyStack first.',
+      });
+    }
+
+    const systemPrompt = `You are ApplyStack's cover letter writer.
+Given a candidate's Career Vault and a job description, write a compelling, personalised cover letter.
+Rules:
+- Use only information from the Career Vault — never invent facts or companies.
+- Address it to the hiring team at the specified company.
+- Three paragraphs: (1) why this role excites them and their top relevant credential, (2) two specific achievements that match the JD's key requirements, (3) a brief confident close with availability to discuss.
+- Tone: professional but warm — not stiff, not overly casual.
+- Output ONLY the letter HTML fragment. Start with <div class="cover-letter">. No <html>/<body> wrapper.`;
+
+    const resumeRef = resume_html
+      ? `\n\nRESUME REFERENCE (for tone/style):\n${resume_html.replace(/<[^>]+>/g, ' ').slice(0, 1500)}`
+      : '';
+    const userMsg = `CAREER VAULT:\n${JSON.stringify(vault).slice(0, 4000)}\n\nJOB DESCRIPTION (${company || 'Company'} — ${role || 'Role'}):\n${jd.slice(0, 3000)}${resumeRef}`;
+
+    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': CLAUDE_KEY,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }],
+      }),
+    });
+    const aiData = await aiRes.json();
+    if (aiData.error) throw new Error(`AI error: ${aiData.error.message || JSON.stringify(aiData.error)}`);
+    const coverLetterHtml = aiData.content?.[0]?.text?.trim() || '';
+
+    res.json({ cover_letter_html: coverLetterHtml, company, role });
+  } catch (e) {
+    console.error('POST /api/muse/cover-letter error:', e);
     res.status(500).json({ error: e.message });
   }
 });
