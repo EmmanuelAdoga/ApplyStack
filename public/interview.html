@@ -388,7 +388,9 @@
   }
   #themeToggle:hover { background: rgba(255,255,255,.12); }
 
-  /* ── Light mode ── */
+  /* ══════════════════════════════════════════
+     LIGHT MODE OVERRIDES
+  ══════════════════════════════════════════ */
   html[data-theme="light"]::before,
   html[data-theme="light"]::after { display: none !important; }
 
@@ -396,9 +398,8 @@
     background: #f0f4f8 !important;
     color: #1e293b !important;
   }
-  html[data-theme="light"] header {
-    background: linear-gradient(135deg,#1e3a5f 0%,#2d5a8e 100%) !important;
-  }
+
+  /* Nav (tracker, agent, account) */
   html[data-theme="light"] nav {
     background: rgba(255,255,255,.97) !important;
     border-bottom: 1px solid #e2e8f0 !important;
@@ -406,40 +407,43 @@
     -webkit-backdrop-filter: none !important;
   }
   html[data-theme="light"] nav .logo,
-  html[data-theme="light"] nav .logo-link { color: #1e293b !important; }
+  html[data-theme="light"] nav .logo-link { color: #1e293b !important; text-shadow: none !important; }
   html[data-theme="light"] nav .logo span,
   html[data-theme="light"] nav .logo-link span { color: #6366f1 !important; }
   html[data-theme="light"] nav .nav-link { color: #475569 !important; }
   html[data-theme="light"] nav .nav-link:hover { color: #1e293b !important; }
   html[data-theme="light"] .btn-nav {
-    background: #6366f1 !important;
-    color: #fff !important;
-    border-color: #6366f1 !important;
+    background: #6366f1 !important; color: #fff !important; border-color: #6366f1 !important;
   }
   html[data-theme="light"] #themeToggle {
-    border-color: #e2e8f0 !important;
-    color: #1e293b !important;
+    border-color: #d1d5db !important; color: #374151 !important;
   }
-  html[data-theme="light"] #themeToggle:hover { background: #f1f5f9 !important; }
+  html[data-theme="light"] #themeToggle:hover { background: #f3f4f6 !important; }
+  html[data-theme="light"] #navUser { color: #64748b !important; }
 
+  /* Page titles */
   html[data-theme="light"] .page-title { color: #1e293b !important; }
   html[data-theme="light"] .page-sub   { color: #64748b !important; }
 
-  /* Pipeline cards */
-  html[data-theme="light"] .pipeline-card,
-  html[data-theme="light"] .pipe-card {
+  /* ── Pipeline/stage cards (tracker) ── */
+  html[data-theme="light"] .pipe-col {
     background: #fff !important;
     border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
   }
-  html[data-theme="light"] .pipeline-card .pipe-count,
-  html[data-theme="light"] .pipeline-card .pipe-label { color: #1e293b !important; }
+  html[data-theme="light"] .pipe-col:hover,
+  html[data-theme="light"] .pipe-col.active {
+    background: #eef2ff !important;
+    border-color: #a5b4fc !important;
+  }
+  html[data-theme="light"] .pipe-n { color: #1e293b !important; }
+  html[data-theme="light"] .pipe-l { color: #64748b !important; }
 
-  /* Table wrapper */
+  /* ── Table ── */
   html[data-theme="light"] .table-wrap {
     background: #fff !important;
     border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
   }
   html[data-theme="light"] thead th {
     background: #f8fafc !important;
@@ -452,10 +456,11 @@
   }
   html[data-theme="light"] tbody tr:hover { background: #f8fafc !important; }
   html[data-theme="light"] tbody td { color: #1e293b !important; }
-  html[data-theme="light"] .co-name  { color: #1e293b !important; }
+  html[data-theme="light"] .co-name   { color: #1e293b !important; font-weight: 700 !important; }
   html[data-theme="light"] .role-name { color: #475569 !important; }
+  html[data-theme="light"] .date-cell { color: #64748b !important; }
 
-  /* Search */
+  /* ── Search ── */
   html[data-theme="light"] .search-box,
   html[data-theme="light"] .search-wrap input {
     background: #fff !important;
@@ -466,91 +471,129 @@
   html[data-theme="light"] .search-wrap input::placeholder { color: #94a3b8 !important; }
   html[data-theme="light"] .search-icon { color: #94a3b8 !important; }
 
-  /* Buttons */
+  /* ── Buttons ── */
   html[data-theme="light"] .btn-export {
     background: #fff !important;
     border: 1px solid #e2e8f0 !important;
-    color: #1e293b !important;
+    color: #374151 !important;
   }
   html[data-theme="light"] .btn-export:hover { background: #f1f5f9 !important; }
+  html[data-theme="light"] .btn-add {
+    background: #6366f1 !important; color: #fff !important;
+  }
 
-  /* Notes / textarea */
+  /* ── Notes / inputs ── */
   html[data-theme="light"] .notes-cell textarea,
-  html[data-theme="light"] .note-ta {
-    background: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
-    color: #1e293b !important;
-  }
-
-  /* Mobile cards */
-  html[data-theme="light"] .mobile-card {
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
-  }
-  html[data-theme="light"] .mobile-card .co-name,
-  html[data-theme="light"] .mobile-card .role-name { color: #1e293b !important; }
-
-  /* Agent page cards */
-  html[data-theme="light"] .tab-panel,
-  html[data-theme="light"] .config-card,
-  html[data-theme="light"] .queue-card,
-  html[data-theme="light"] .stat-card,
-  html[data-theme="light"] .chat-wrap,
-  html[data-theme="light"] .queue-item {
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
-    color: #1e293b !important;
-  }
-  html[data-theme="light"] .chat-bubble-ai {
-    background: #f1f5f9 !important;
-    color: #1e293b !important;
-  }
-  html[data-theme="light"] .chat-bubble-user {
-    background: #6366f1 !important;
-    color: #fff !important;
-  }
-  html[data-theme="light"] .tab-btn {
-    color: #64748b !important;
-    border-bottom-color: transparent !important;
-  }
-  html[data-theme="light"] .tab-btn.active {
-    color: #6366f1 !important;
-    border-bottom-color: #6366f1 !important;
-  }
-
-  /* Step panels (app.html) */
-  html[data-theme="light"] .step-panel {
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
-  }
-  html[data-theme="light"] .step-panel h2,
-  html[data-theme="light"] .step-panel p,
-  html[data-theme="light"] .step-panel label { color: #1e293b !important; }
-  html[data-theme="light"] .stepper-step .step-label { color: #94a3b8 !important; }
-  html[data-theme="light"] .stepper-step.active .step-label { color: #6366f1 !important; }
-  html[data-theme="light"] .stepper-step.done .step-label  { color: #22c55e !important; }
-
-  /* Account page */
-  html[data-theme="light"] .account-card,
-  html[data-theme="light"] .pref-section,
-  html[data-theme="light"] .vault-card {
-    background: #fff !important;
-    border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
-    color: #1e293b !important;
-  }
-  html[data-theme="light"] .section-title { color: #1e293b !important; }
+  html[data-theme="light"] .note-ta,
+  html[data-theme="light"] textarea,
   html[data-theme="light"] input[type="text"],
   html[data-theme="light"] input[type="email"],
-  html[data-theme="light"] textarea,
+  html[data-theme="light"] input[type="url"],
   html[data-theme="light"] select {
     background: #f8fafc !important;
     border-color: #e2e8f0 !important;
     color: #1e293b !important;
   }
+
+  /* ── Mobile cards ── */
+  html[data-theme="light"] .mobile-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] .mobile-card .co-name   { color: #1e293b !important; }
+  html[data-theme="light"] .mobile-card .role-name { color: #475569 !important; }
+
+  /* ── Status dropdown ── */
+  html[data-theme="light"] .status-select {
+    background: #fff !important;
+    border-color: #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+
+  /* ── Agent page ── */
+  html[data-theme="light"] .tab-bar {
+    background: #fff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  html[data-theme="light"] .tab-btn { color: #64748b !important; }
+  html[data-theme="light"] .tab-btn.active {
+    color: #6366f1 !important;
+    border-bottom-color: #6366f1 !important;
+  }
+  html[data-theme="light"] .tab-panel,
+  html[data-theme="light"] .config-card,
+  html[data-theme="light"] .queue-card,
+  html[data-theme="light"] .stat-card,
+  html[data-theme="light"] .chat-wrap,
+  html[data-theme="light"] .queue-item,
+  html[data-theme="light"] .card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .card h3,
+  html[data-theme="light"] .card label,
+  html[data-theme="light"] .config-card h3,
+  html[data-theme="light"] .config-card label { color: #1e293b !important; }
+  html[data-theme="light"] .card p,
+  html[data-theme="light"] .config-card p { color: #64748b !important; }
+  html[data-theme="light"] .chat-bubble-ai {
+    background: #f1f5f9 !important; color: #1e293b !important;
+  }
+  html[data-theme="light"] .chat-bubble-user {
+    background: #6366f1 !important; color: #fff !important;
+  }
+  html[data-theme="light"] .stat-num  { color: #1e293b !important; }
+  html[data-theme="light"] .stat-label { color: #64748b !important; }
+  html[data-theme="light"] .queue-co   { color: #1e293b !important; }
+  html[data-theme="light"] .queue-role { color: #475569 !important; }
+
+  /* ── App.html resume builder ── */
+  html[data-theme="light"] .step-panel {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] .step-panel h2  { color: #1e293b !important; }
+  html[data-theme="light"] .step-panel p   { color: #475569 !important; }
+  html[data-theme="light"] .step-panel label { color: #374151 !important; }
+  html[data-theme="light"] .niche-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .niche-card:hover {
+    border-color: #a5b4fc !important;
+    background: #eef2ff !important;
+  }
+  html[data-theme="light"] .niche-card.selected {
+    background: #eef2ff !important;
+    border-color: #6366f1 !important;
+  }
+  html[data-theme="light"] .niche-name { color: #1e293b !important; }
+  html[data-theme="light"] .stepper-step .step-label   { color: #9ca3af !important; }
+  html[data-theme="light"] .stepper-step.active .step-label { color: #6366f1 !important; }
+  html[data-theme="light"] .stepper-step.done .step-label   { color: #16a34a !important; }
+  html[data-theme="light"] .tpl-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  html[data-theme="light"] .tpl-name { color: #1e293b !important; }
+
+  /* ── Account page ── */
+  html[data-theme="light"] .account-card,
+  html[data-theme="light"] .pref-section,
+  html[data-theme="light"] .vault-card,
+  html[data-theme="light"] .section-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .section-title { color: #1e293b !important; }
+  html[data-theme="light"] .section-sub   { color: #64748b !important; }
   </style>
 </head>
 <body>
