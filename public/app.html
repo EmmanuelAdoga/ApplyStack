@@ -2210,9 +2210,16 @@
   html[data-theme="light"] .page-sub   { color: #64748b !important; }
 
   /* ══ Template / resume preview exemptions ══
-     These selectors have higher specificity than the generic dark-mode
-     p/h1/h2/h3 overrides, so they win and restore document colors.      */
-  html[data-theme="dark"] .tpl-card,
+     The dark-mode body rules set color:#f1f5f9 on body, which inherits
+     down into every element. We isolate all resume-preview containers
+     by: (a) explicitly setting color:#1a1a1a on the container, and
+     (b) using higher-specificity child rules (0,3,1 beats 0,2,1) with
+     color:inherit so descendants pick up the container's dark color.   */
+
+  /* Container reset */
+  html[data-theme="dark"] .template-card,
+  html[data-theme="dark"] .t-preview,
+  html[data-theme="dark"] .t-preview-scaler,
   html[data-theme="dark"] .tmc-slot,
   html[data-theme="dark"] #pvPage,
   html[data-theme="dark"] .cv-scaler {
@@ -2220,6 +2227,37 @@
     color: #1a1a1a !important;
   }
 
+  /* Child override — these beat html[data-theme="dark"] p (specificity 0,2,1) */
+  html[data-theme="dark"] .template-card p,
+  html[data-theme="dark"] .template-card h1,
+  html[data-theme="dark"] .template-card h2,
+  html[data-theme="dark"] .template-card h3,
+  html[data-theme="dark"] .template-card span,
+  html[data-theme="dark"] .template-card td,
+  html[data-theme="dark"] .template-card th,
+  html[data-theme="dark"] .template-card li,
+  html[data-theme="dark"] .template-card div,
+  html[data-theme="dark"] .template-card label { color: inherit !important; }
+
+  html[data-theme="dark"] .tmc-slot p,
+  html[data-theme="dark"] .tmc-slot h1,
+  html[data-theme="dark"] .tmc-slot h2,
+  html[data-theme="dark"] .tmc-slot h3,
+  html[data-theme="dark"] .tmc-slot span,
+  html[data-theme="dark"] .tmc-slot td,
+  html[data-theme="dark"] .tmc-slot th,
+  html[data-theme="dark"] .tmc-slot li,
+  html[data-theme="dark"] .tmc-slot div { color: inherit !important; }
+
+  html[data-theme="dark"] #pvPage p,
+  html[data-theme="dark"] #pvPage h1,
+  html[data-theme="dark"] #pvPage h2,
+  html[data-theme="dark"] #pvPage h3,
+  html[data-theme="dark"] #pvPage span,
+  html[data-theme="dark"] #pvPage td,
+  html[data-theme="dark"] #pvPage th,
+  html[data-theme="dark"] #pvPage li,
+  html[data-theme="dark"] #pvPage div { color: inherit !important; }
 
   /* Carousel side cards: slightly more visible at lower opacity */
   html[data-theme="dark"] .tmc-slot-side { opacity: 0.85 !important; }
