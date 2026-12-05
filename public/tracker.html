@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-theme="dark" lang="en">
 <head>
+  <script>(function(){var t=localStorage.getItem("applystack-theme")||"dark";document.documentElement.setAttribute("data-theme",t);})()</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TailorCV | Job Application Tracker</title>
@@ -345,11 +346,11 @@
 
     /* ── Dark background (matches landing page) ─────────────────── */
     html { background:#060e1c; min-height:100%; }
-    html::before {
+    html[data-theme="dark"]::before {
       content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
       background: linear-gradient(160deg, #080f20 0%, #0d1b35 35%, #0e1f3a 60%, #090d1e 100%);
     }
-    html::after {
+    html[data-theme="dark"]::after {
       content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
       background:
         radial-gradient(ellipse 65% 55% at 12% 18%, rgba(91,99,240,.32) 0%, transparent 55%),
@@ -369,6 +370,186 @@
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <style id="theme-overrides">
+  /* ── Theme toggle button ── */
+  #themeToggle {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.25);
+    color: inherit;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 16px;
+    cursor: pointer;
+    line-height: 1;
+    transition: background .15s, border-color .15s;
+    flex-shrink: 0;
+  }
+  #themeToggle:hover { background: rgba(255,255,255,.12); }
+
+  /* ── Light mode ── */
+  html[data-theme="light"]::before,
+  html[data-theme="light"]::after { display: none !important; }
+
+  html[data-theme="light"] body {
+    background: #f0f4f8 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] header {
+    background: linear-gradient(135deg,#1e3a5f 0%,#2d5a8e 100%) !important;
+  }
+  html[data-theme="light"] nav {
+    background: rgba(255,255,255,.97) !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-theme="light"] nav .logo,
+  html[data-theme="light"] nav .logo-link { color: #1e293b !important; }
+  html[data-theme="light"] nav .logo span,
+  html[data-theme="light"] nav .logo-link span { color: #6366f1 !important; }
+  html[data-theme="light"] nav .nav-link { color: #475569 !important; }
+  html[data-theme="light"] nav .nav-link:hover { color: #1e293b !important; }
+  html[data-theme="light"] .btn-nav {
+    background: #6366f1 !important;
+    color: #fff !important;
+    border-color: #6366f1 !important;
+  }
+  html[data-theme="light"] #themeToggle {
+    border-color: #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] #themeToggle:hover { background: #f1f5f9 !important; }
+
+  html[data-theme="light"] .page-title { color: #1e293b !important; }
+  html[data-theme="light"] .page-sub   { color: #64748b !important; }
+
+  /* Pipeline cards */
+  html[data-theme="light"] .pipeline-card,
+  html[data-theme="light"] .pipe-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] .pipeline-card .pipe-count,
+  html[data-theme="light"] .pipeline-card .pipe-label { color: #1e293b !important; }
+
+  /* Table wrapper */
+  html[data-theme="light"] .table-wrap {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] thead th {
+    background: #f8fafc !important;
+    color: #64748b !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+  html[data-theme="light"] tbody tr {
+    background: transparent !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  html[data-theme="light"] tbody tr:hover { background: #f8fafc !important; }
+  html[data-theme="light"] tbody td { color: #1e293b !important; }
+  html[data-theme="light"] .co-name  { color: #1e293b !important; }
+  html[data-theme="light"] .role-name { color: #475569 !important; }
+
+  /* Search */
+  html[data-theme="light"] .search-box,
+  html[data-theme="light"] .search-wrap input {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .search-box::placeholder,
+  html[data-theme="light"] .search-wrap input::placeholder { color: #94a3b8 !important; }
+  html[data-theme="light"] .search-icon { color: #94a3b8 !important; }
+
+  /* Buttons */
+  html[data-theme="light"] .btn-export {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .btn-export:hover { background: #f1f5f9 !important; }
+
+  /* Notes / textarea */
+  html[data-theme="light"] .notes-cell textarea,
+  html[data-theme="light"] .note-ta {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+
+  /* Mobile cards */
+  html[data-theme="light"] .mobile-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] .mobile-card .co-name,
+  html[data-theme="light"] .mobile-card .role-name { color: #1e293b !important; }
+
+  /* Agent page cards */
+  html[data-theme="light"] .tab-panel,
+  html[data-theme="light"] .config-card,
+  html[data-theme="light"] .queue-card,
+  html[data-theme="light"] .stat-card,
+  html[data-theme="light"] .chat-wrap,
+  html[data-theme="light"] .queue-item {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .chat-bubble-ai {
+    background: #f1f5f9 !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .chat-bubble-user {
+    background: #6366f1 !important;
+    color: #fff !important;
+  }
+  html[data-theme="light"] .tab-btn {
+    color: #64748b !important;
+    border-bottom-color: transparent !important;
+  }
+  html[data-theme="light"] .tab-btn.active {
+    color: #6366f1 !important;
+    border-bottom-color: #6366f1 !important;
+  }
+
+  /* Step panels (app.html) */
+  html[data-theme="light"] .step-panel {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+  }
+  html[data-theme="light"] .step-panel h2,
+  html[data-theme="light"] .step-panel p,
+  html[data-theme="light"] .step-panel label { color: #1e293b !important; }
+  html[data-theme="light"] .stepper-step .step-label { color: #94a3b8 !important; }
+  html[data-theme="light"] .stepper-step.active .step-label { color: #6366f1 !important; }
+  html[data-theme="light"] .stepper-step.done .step-label  { color: #22c55e !important; }
+
+  /* Account page */
+  html[data-theme="light"] .account-card,
+  html[data-theme="light"] .pref-section,
+  html[data-theme="light"] .vault-card {
+    background: #fff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important;
+    color: #1e293b !important;
+  }
+  html[data-theme="light"] .section-title { color: #1e293b !important; }
+  html[data-theme="light"] input[type="text"],
+  html[data-theme="light"] input[type="email"],
+  html[data-theme="light"] textarea,
+  html[data-theme="light"] select {
+    background: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  </style>
 </head>
 <body>
 
@@ -378,6 +559,7 @@
     <a href="/app.html" class="nav-link">← Resume Builder</a>
     <a href="/account.html" class="nav-link">Account</a>
     <a href="/interview.html" class="btn-nav">🎤 Interview Coach</a>
+      <button id="themeToggle" aria-label="Toggle theme" onclick="toggleTheme()">🌙</button>
   </div>
 </nav>
 
@@ -1627,6 +1809,21 @@ function hmRenderSuccess() {
 (function() {
   if (!localStorage.getItem('tc_token')) { window.location.href = '/auth.html'; return; }
   initTracker();
+})();
+</script>
+
+<script>
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  var next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('applystack-theme', next);
+  var btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = next === 'dark' ? '🌙' : '☀️';
+}
+(function() {
+  var btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? '🌙' : '☀️';
 })();
 </script>
 </body>
