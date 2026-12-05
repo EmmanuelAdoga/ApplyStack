@@ -29,7 +29,7 @@
     .btn-nav{padding:9px 20px;background:var(--indigo);color:#fff;border-radius:50px;font-size:.88rem;font-weight:700;text-decoration:none}
     #navUser{font-size:.82rem;color:rgba(255,255,255,.5);font-weight:600}
 
-    main{width:100%;max-width:1180px;margin:0 auto;padding:32px 24px 100px;position:relative;z-index:1}
+    main{max-width:1180px;margin:28px auto;padding:0 24px 100px;position:relative;z-index:1}
 
     /* Hero */
     .hero{margin-bottom:28px}
@@ -255,7 +255,8 @@
     .chat-send:disabled{opacity:.4;cursor:not-allowed}
 
     /* Aurora / background */
-    html{background:#060e1c;min-height:100%}
+    html{width:100%;background:#060e1c;min-height:100%}
+    body{width:100%}
     html[data-theme="dark"]::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,#080f20 0%,#0d1b35 35%,#0e1f3a 60%,#090d1e 100%)}
     html[data-theme="dark"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 12% 18%,rgba(91,99,240,.32) 0%,transparent 55%),radial-gradient(ellipse 55% 50% at 88% 78%,rgba(13,148,136,.24) 0%,transparent 52%),radial-gradient(ellipse 45% 40% at 55% 48%,rgba(124,58,237,.14) 0%,transparent 58%);animation:aShift 20s ease-in-out infinite alternate}
     body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px);background-size:28px 28px}
@@ -313,8 +314,10 @@
   html[data-theme="dark"] .path-arrow{color:rgba(255,255,255,.25) !important}
 
   /* ── Light mode ─────────────────────────────────────────────────── */
+  html[data-theme="light"]{background:#f0f4f8 !important}
   html[data-theme="light"]::before,html[data-theme="light"]::after{display:none !important}
-  html[data-theme="light"] body{background:#f0f4f8 !important;color:#1e293b !important}
+  html[data-theme="light"] body{background:#f0f4f8 !important;color:#1e293b !important;width:100% !important}
+  html[data-theme="light"] body::before{display:none !important}
   html[data-theme="light"] nav{background:rgba(255,255,255,.97) !important;border-bottom:1px solid #e2e8f0 !important;backdrop-filter:none !important}
   html[data-theme="light"] .logo,html[data-theme="light"] .nav-link{color:#374151 !important}
   html[data-theme="light"] .logo span{color:#6366f1 !important}
