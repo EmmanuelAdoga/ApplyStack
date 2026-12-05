@@ -2216,12 +2216,14 @@
      (b) using higher-specificity child rules (0,3,1 beats 0,2,1) with
      color:inherit so descendants pick up the container's dark color.   */
 
-  /* Container reset */
+  /* Container reset — all resume/cover-letter rendering zones */
   html[data-theme="dark"] .template-card,
   html[data-theme="dark"] .t-preview,
   html[data-theme="dark"] .t-preview-scaler,
   html[data-theme="dark"] .tmc-slot,
   html[data-theme="dark"] #pvPage,
+  html[data-theme="dark"] #tpvPage,
+  html[data-theme="dark"] #clPvPage,
   html[data-theme="dark"] .cv-scaler {
     background: #fff !important;
     color: #1a1a1a !important;
@@ -2258,6 +2260,26 @@
   html[data-theme="dark"] #pvPage th,
   html[data-theme="dark"] #pvPage li,
   html[data-theme="dark"] #pvPage div { color: inherit !important; }
+
+  html[data-theme="dark"] #tpvPage p,
+  html[data-theme="dark"] #tpvPage h1,
+  html[data-theme="dark"] #tpvPage h2,
+  html[data-theme="dark"] #tpvPage h3,
+  html[data-theme="dark"] #tpvPage span,
+  html[data-theme="dark"] #tpvPage td,
+  html[data-theme="dark"] #tpvPage th,
+  html[data-theme="dark"] #tpvPage li,
+  html[data-theme="dark"] #tpvPage div { color: inherit !important; }
+
+  html[data-theme="dark"] #clPvPage p,
+  html[data-theme="dark"] #clPvPage h1,
+  html[data-theme="dark"] #clPvPage h2,
+  html[data-theme="dark"] #clPvPage h3,
+  html[data-theme="dark"] #clPvPage span,
+  html[data-theme="dark"] #clPvPage td,
+  html[data-theme="dark"] #clPvPage th,
+  html[data-theme="dark"] #clPvPage li,
+  html[data-theme="dark"] #clPvPage div { color: inherit !important; }
 
   /* Carousel side cards: slightly more visible at lower opacity */
   html[data-theme="dark"] .tmc-slot-side { opacity: 0.85 !important; }
