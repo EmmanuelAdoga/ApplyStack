@@ -29,77 +29,85 @@
     .btn-nav{padding:9px 20px;background:var(--indigo);color:#fff;border-radius:50px;font-size:.88rem;font-weight:700;text-decoration:none}
     #navUser{font-size:.88rem;color:rgba(255,255,255,.6);font-weight:600}
 
-    main{width:100%;padding:36px 24px 100px;position:relative;z-index:1}
+    main{width:100%;max-width:1200px;margin:0 auto;padding:32px 24px 100px;position:relative;z-index:1}
 
     /* Page header */
-    .page-hdr{margin-bottom:32px}
+    .page-hdr{margin-bottom:24px}
     .page-title{font-size:1.9rem;font-weight:900;color:#fff;display:flex;align-items:center;gap:12px}
     .badge{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;font-size:.7rem;font-weight:800;padding:3px 10px;border-radius:50px;letter-spacing:.06em;text-transform:uppercase}
     .page-sub{font-size:.95rem;color:rgba(255,255,255,.55);margin-top:6px;line-height:1.6}
 
-    /* Layout */
-    .layout{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
-    @media(max-width:900px){.layout{grid-template-columns:1fr}}
+    /* ── Agent tabs ── */
+    .agent-tabs{display:flex;gap:4px;border-bottom:2px solid rgba(255,255,255,.1);margin-bottom:28px}
+    .atab{background:none;border:none;padding:12px 20px;font-size:.95rem;font-weight:700;color:rgba(255,255,255,.5);cursor:pointer;font-family:inherit;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;display:flex;align-items:center;gap:8px}
+    .atab:hover{color:rgba(255,255,255,.8)}
+    .atab.active{color:#818cf8;border-bottom-color:#818cf8}
+    .atab-badge{background:#ef4444;color:#fff;font-size:.65rem;font-weight:800;min-width:18px;height:18px;border-radius:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 
-    /* Card */
+    .atab-pane{display:none}
+    .atab-pane.active{display:block}
+
+    /* ── Card ── */
     .card{background:#fff;border:1px solid var(--gray200);border-radius:16px;padding:24px;margin-bottom:16px}
     .card-title{font-size:1rem;font-weight:800;color:var(--navy);margin-bottom:18px;display:flex;align-items:center;gap:8px}
 
-    /* Agent status banner */
-    .agent-banner{padding:16px 20px;border-radius:12px;display:flex;align-items:center;gap:14px;margin-bottom:20px;border:1.5px solid}
-    .banner-active{background:#f0fdf4;border-color:var(--green-bd);color:var(--green)}
-    .banner-inactive{background:var(--gray100);border-color:var(--gray200);color:var(--gray600)}
-    .banner-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-    .dot-active{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);animation:pulse 2s infinite}
-    .dot-inactive{background:var(--gray400)}
-    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
-    .banner-text{flex:1}
-    .banner-label{font-weight:800;font-size:.95rem}
-    .banner-sub{font-size:.82rem;opacity:.8;margin-top:2px}
+    /* ── Discover tab ── */
+    .discover-bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px 24px;margin-bottom:24px}
+    .discover-row{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-bottom:14px}
+    @media(max-width:700px){.discover-row{grid-template-columns:1fr}}
+    .disc-field{display:flex;flex-direction:column;gap:6px}
+    .disc-label{font-size:.78rem;font-weight:700;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.04em}
+    .disc-input{padding:11px 14px;border:1.5px solid rgba(255,255,255,.18);border-radius:var(--radius);background:rgba(255,255,255,.08);color:#f1f5f9;font-size:.92rem;font-family:inherit;outline:none;transition:border-color .15s}
+    .disc-input:focus{border-color:#818cf8}
+    .disc-input::placeholder{color:rgba(255,255,255,.35)}
+    .disc-chips{display:flex;gap:6px;flex-wrap:wrap}
+    .disc-chip{padding:6px 13px;border-radius:50px;font-size:.78rem;font-weight:700;cursor:pointer;border:1.5px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.65);font-family:inherit;transition:all .15s}
+    .disc-chip:hover{border-color:#818cf8;color:#818cf8}
+    .disc-chip.active{background:#4f6ef7;border-color:#4f6ef7;color:#fff}
+    .btn-discover{padding:12px 28px;background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;border:none;border-radius:var(--radius);font-size:.95rem;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;transition:opacity .15s;height:46px;align-self:flex-end}
+    .btn-discover:hover:not(:disabled){opacity:.88}
+    .btn-discover:disabled{opacity:.5;cursor:not-allowed}
 
-    /* Toggle switch */
-    .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-    .toggle-label{font-size:.9rem;font-weight:700;color:var(--gray800)}
-    .toggle{position:relative;width:48px;height:26px}
-    .toggle input{opacity:0;width:0;height:0}
-    .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--gray200);border-radius:50px;transition:.3s}
-    .slider:before{position:absolute;content:'';height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-    input:checked+.slider{background:var(--indigo)}
-    input:checked+.slider:before{transform:translateX(22px)}
+    /* Discover results */
+    #discResults{display:grid;gap:14px}
+    .disc-result-card{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:18px 20px;transition:border-color .15s}
+    .disc-result-card:hover{border-color:rgba(99,102,241,.5)}
+    .drc-top{display:flex;align-items:flex-start;gap:14px}
+    .drc-logo{width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;color:#818cf8;flex-shrink:0}
+    .drc-info{flex:1;min-width:0}
+    .drc-title{font-size:1rem;font-weight:800;color:#f1f5f9}
+    .drc-company{font-size:.88rem;color:rgba(255,255,255,.65);margin-top:3px}
+    .drc-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+    .drc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;font-size:.73rem;font-weight:700;background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+    .drc-desc{font-size:.83rem;color:rgba(255,255,255,.55);line-height:1.6;margin-top:10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .drc-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .btn-queue{padding:8px 16px;background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;border:none;border-radius:8px;font-size:.82rem;font-weight:700;font-family:inherit;cursor:pointer;transition:opacity .15s}
+    .btn-queue:hover:not(:disabled){opacity:.85}
+    .btn-queue:disabled{opacity:.5;cursor:not-allowed}
+    .btn-open-job{padding:8px 16px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border:1.5px solid rgba(255,255,255,.18);border-radius:8px;font-size:.82rem;font-weight:700;font-family:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+    .btn-open-job:hover{border-color:#818cf8;color:#818cf8}
+    .disc-empty{text-align:center;padding:60px 20px;color:rgba(255,255,255,.4)}
+    .disc-empty-icon{font-size:3rem;margin-bottom:14px}
+    .disc-empty-title{font-size:1.1rem;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:6px}
+    .disc-empty-sub{font-size:.88rem;line-height:1.6}
+    .disc-results-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .disc-results-count{font-size:.88rem;font-weight:700;color:rgba(255,255,255,.55)}
+    .queued-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;background:#dcfce7;color:#166534;border-radius:50px;font-size:.75rem;font-weight:800}
 
-    /* Form */
-    .form-group{margin-bottom:14px}
-    label{display:block;font-size:.82rem;font-weight:700;color:var(--gray600);margin-bottom:5px}
-    input,select{width:100%;padding:10px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.9rem;font-family:inherit;outline:none;background:#fff;color:var(--gray800);transition:border-color .15s}
-    input:focus,select:focus{border-color:var(--indigo)}
-    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .slider-wrap{display:flex;align-items:center;gap:10px}
-    .slider-wrap input[type=range]{flex:1;accent-color:var(--indigo);padding:0;border:none;background:none}
-    .slider-val{font-size:.88rem;font-weight:800;color:var(--indigo);min-width:30px;text-align:right}
-
-    /* Buttons */
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 20px;border:none;border-radius:var(--radius);font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s}
-    .btn-primary{background:var(--indigo);color:#fff;width:100%}
-    .btn-primary:hover:not(:disabled){background:var(--indigo2)}
-    .btn-primary:disabled{opacity:.5;cursor:not-allowed}
-    .btn-gradient{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;width:100%;margin-top:10px}
-    .btn-gradient:hover:not(:disabled){opacity:.88}
-    .btn-sm{padding:7px 14px;font-size:.82rem}
-    .btn-green{background:#16a34a;color:#fff}
-    .btn-green:hover{background:#15803d}
-    .btn-red{background:#dc2626;color:#fff}
-    .btn-red:hover{background:#b91c1c}
-    .btn-ghost{background:var(--gray100);color:var(--gray800);border:1.5px solid var(--gray200)}
-    .btn-ghost:hover{border-color:var(--indigo);color:var(--indigo)}
-
-    /* Stats */
+    /* ── Queue tab ── */
     .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
     .stat{background:#fff;border:1px solid var(--gray200);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:all .15s}
     .stat:hover{border-color:var(--indigo)}
     .stat-num{font-size:1.8rem;font-weight:900;color:var(--navy)}
     .stat-label{font-size:.75rem;font-weight:700;color:var(--gray400);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
 
-    /* Kanban board */
+    .filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    .filter-input{flex:1;padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.88rem;font-family:inherit;outline:none;color:var(--gray800);background:#fff;transition:border-color .15s}
+    .filter-input:focus{border-color:var(--indigo)}
+    .filter-clear{padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);background:#fff;font-size:.82rem;font-weight:700;color:var(--gray600);cursor:pointer;white-space:nowrap;font-family:inherit}
+    .filter-clear:hover{border-color:var(--red);color:var(--red)}
+    .filter-hint{font-size:.75rem;color:var(--gray400);margin-bottom:8px}
+
     .kanban-wrap{overflow-x:auto;margin-bottom:20px}
     .kanban{display:grid;grid-template-columns:repeat(3,minmax(280px,1fr));gap:14px;align-items:start;min-width:860px}
     @media(max-width:900px){.kanban{grid-template-columns:1fr;min-width:0}}
@@ -113,7 +121,7 @@
     .kban-body{padding:12px;display:flex;flex-direction:column;gap:10px;max-height:620px;overflow-y:auto}
 
     /* Job card */
-    .job-card{background:#fff;border:1.5px solid var(--gray200);border-radius:14px;padding:18px;margin-bottom:12px;transition:all .15s}
+    .job-card{background:#fff;border:1.5px solid var(--gray200);border-radius:14px;padding:18px;transition:all .15s}
     .job-card:hover{border-color:var(--indigo);box-shadow:0 4px 12px rgba(79,110,247,.08)}
     .job-card.approved{border-color:var(--green-bd);background:#f0fdf4}
     .job-card.applied{border-color:#a5b4fc;background:#eef2ff}
@@ -137,40 +145,74 @@
     .preview-tab.active{border-color:var(--indigo);color:var(--indigo);background:rgba(79,110,247,.06)}
     .preview-content{background:var(--gray50);border-radius:8px;padding:14px;font-size:.82rem;line-height:1.6;max-height:300px;overflow-y:auto;border:1px solid var(--gray200)}
 
-    /* Filter bar */
-    .filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-    .filter-input{flex:1;padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.88rem;font-family:inherit;outline:none;color:var(--gray800);background:#fff;transition:border-color .15s}
-    .filter-input:focus{border-color:var(--indigo)}
-    .filter-clear{padding:9px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);background:#fff;font-size:.82rem;font-weight:700;color:var(--gray600);cursor:pointer;white-space:nowrap;font-family:inherit}
-    .filter-clear:hover{border-color:var(--red);color:var(--red)}
-    .filter-hint{font-size:.75rem;color:var(--gray400);margin-bottom:8px}
+    /* ── Settings tab ── */
+    .settings-layout{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start}
+    @media(max-width:800px){.settings-layout{grid-template-columns:1fr}}
 
-    /* Empty state */
+    .agent-banner{padding:16px 20px;border-radius:12px;display:flex;align-items:center;gap:14px;margin-bottom:20px;border:1.5px solid}
+    .banner-active{background:#f0fdf4;border-color:var(--green-bd);color:var(--green)}
+    .banner-inactive{background:var(--gray100);border-color:var(--gray200);color:var(--gray600)}
+    .banner-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .dot-active{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2);animation:pulse 2s infinite}
+    .dot-inactive{background:var(--gray400)}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+    .banner-text{flex:1}
+    .banner-label{font-weight:800;font-size:.95rem}
+    .banner-sub{font-size:.82rem;opacity:.8;margin-top:2px}
+
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .toggle-label{font-size:.9rem;font-weight:700;color:var(--gray800)}
+    .toggle{position:relative;width:48px;height:26px}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--gray200);border-radius:50px;transition:.3s}
+    .slider:before{position:absolute;content:'';height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+    input:checked+.slider{background:var(--indigo)}
+    input:checked+.slider:before{transform:translateX(22px)}
+
+    .form-group{margin-bottom:14px}
+    label{display:block;font-size:.82rem;font-weight:700;color:var(--gray600);margin-bottom:5px}
+    input[type=text],input[type=email],select{width:100%;padding:10px 13px;border:1.5px solid var(--gray200);border-radius:var(--radius);font-size:.9rem;font-family:inherit;outline:none;background:#fff;color:var(--gray800);transition:border-color .15s}
+    input[type=text]:focus,input[type=email]:focus,select:focus{border-color:var(--indigo)}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .slider-wrap{display:flex;align-items:center;gap:10px}
+    .slider-wrap input[type=range]{flex:1;accent-color:var(--indigo);padding:0;border:none;background:none}
+    .slider-val{font-size:.88rem;font-weight:800;color:var(--indigo);min-width:30px;text-align:right}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 20px;border:none;border-radius:var(--radius);font-size:.9rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s}
+    .btn-primary{background:var(--indigo);color:#fff;width:100%}
+    .btn-primary:hover:not(:disabled){background:var(--indigo2)}
+    .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+    .btn-gradient{background:linear-gradient(135deg,#4f6ef7,#7c3aed);color:#fff;width:100%;margin-top:10px}
+    .btn-gradient:hover:not(:disabled){opacity:.88}
+    .btn-sm{padding:7px 14px;font-size:.82rem}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-green:hover{background:#15803d}
+    .btn-red{background:#dc2626;color:#fff}
+    .btn-red:hover{background:#b91c1c}
+    .btn-ghost{background:var(--gray100);color:var(--gray800);border:1.5px solid var(--gray200)}
+    .btn-ghost:hover{border-color:var(--indigo);color:var(--indigo)}
+
+    .log-box{background:#0f172a;border-radius:10px;padding:14px;font-family:'SF Mono',monospace;font-size:.78rem;color:#94a3b8;max-height:220px;overflow-y:auto;line-height:1.7}
+    .log-info{color:#7dd3fc}
+    .log-ok{color:#86efac}
+    .log-warn{color:#fbbf24}
+
+    .spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
     .empty{text-align:center;padding:60px 20px;color:var(--gray400)}
     .empty-icon{font-size:3rem;margin-bottom:12px}
     .empty-title{font-size:1.1rem;font-weight:700;color:var(--gray600);margin-bottom:6px}
     .empty-sub{font-size:.88rem;line-height:1.6}
 
-    /* Log */
-    .log-box{background:#0f172a;border-radius:10px;padding:14px;font-family:'SF Mono',monospace;font-size:.78rem;color:#94a3b8;max-height:160px;overflow-y:auto;line-height:1.7}
-    .log-info{color:#7dd3fc}
-    .log-ok{color:#86efac}
-    .log-warn{color:#fbbf24}
-
-    /* Spinner */
-    .spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}
-
-    /* ── Chat widget ─────────────────────────────────────────── */
+    /* ── Chat widget ── */
     .chat-fab{position:fixed;bottom:28px;right:28px;z-index:1000;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#4f6ef7);border:none;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,.4);display:flex;align-items:center;justify-content:center;font-size:1.5rem;transition:all .2s;color:#fff}
     .chat-fab:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,.55)}
     .chat-fab .chat-badge{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:.65rem;font-weight:800;min-width:18px;height:18px;border-radius:50%;display:none;align-items:center;justify-content:center;border:2px solid #fff}
     .chat-fab .chat-badge.show{display:flex}
-
     .chat-panel{position:fixed;bottom:100px;right:28px;width:380px;max-height:580px;background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.18);z-index:999;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--gray200);transform:translateY(20px) scale(.96);opacity:0;pointer-events:none;transition:all .22s cubic-bezier(.34,1.56,.64,1)}
     .chat-panel.open{transform:none;opacity:1;pointer-events:all}
     @media(max-width:450px){.chat-panel{right:12px;left:12px;width:auto}}
-
     .chat-header{background:linear-gradient(135deg,#7c3aed,#4f6ef7);padding:16px 18px;display:flex;align-items:center;gap:12px}
     .chat-avatar{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
     .chat-hdr-text{flex:1}
@@ -178,7 +220,6 @@
     .chat-hdr-status{font-size:.75rem;color:rgba(255,255,255,.75);margin-top:2px}
     .chat-close{background:none;border:none;color:rgba(255,255,255,.8);font-size:1.2rem;cursor:pointer;padding:4px;line-height:1}
     .chat-close:hover{color:#fff}
-
     .chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
     .chat-msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:.87rem;line-height:1.5}
     .chat-msg.agent{background:var(--gray100);color:var(--gray800);align-self:flex-start;border-bottom-left-radius:4px}
@@ -189,11 +230,9 @@
     .typing-dot:nth-child(2){animation-delay:.2s}
     .typing-dot:nth-child(3){animation-delay:.4s}
     @keyframes tdot{0%,80%,100%{transform:scale(0.8);opacity:.5}40%{transform:scale(1.1);opacity:1}}
-
     .chat-action-row{padding:8px 12px 0;display:flex;gap:6px;flex-wrap:wrap}
     .chat-chip{padding:5px 11px;border-radius:50px;font-size:.78rem;font-weight:700;background:var(--gray100);border:1.5px solid var(--gray200);color:var(--gray600);cursor:pointer;font-family:inherit;transition:all .15s}
     .chat-chip:hover{border-color:var(--purple);color:var(--purple)}
-
     .chat-input-row{padding:12px 14px;border-top:1px solid var(--gray200);display:flex;gap:8px;align-items:flex-end}
     .chat-input{flex:1;border:1.5px solid var(--gray200);border-radius:12px;padding:10px 13px;font-size:.88rem;font-family:inherit;outline:none;resize:none;max-height:100px;line-height:1.4;color:var(--gray800)}
     .chat-input:focus{border-color:var(--purple)}
@@ -201,261 +240,95 @@
     .chat-send:hover{opacity:.85}
     .chat-send:disabled{opacity:.4;cursor:not-allowed}
 
-    /* ── Dark background (matches landing page) ─────────────────── */
-    html { background:#060e1c; min-height:100%; }
-    html[data-theme="dark"]::before {
-      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-      background: linear-gradient(160deg, #080f20 0%, #0d1b35 35%, #0e1f3a 60%, #090d1e 100%);
-    }
-    html[data-theme="dark"]::after {
-      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-      background:
-        radial-gradient(ellipse 65% 55% at 12% 18%, rgba(91,99,240,.32) 0%, transparent 55%),
-        radial-gradient(ellipse 55% 50% at 88% 78%, rgba(13,148,136,.24) 0%, transparent 52%),
-        radial-gradient(ellipse 45% 40% at 55% 48%, rgba(124,58,237,.14) 0%, transparent 58%);
-      animation:auroraShift 20s ease-in-out infinite alternate;
-    }
-    body::before {
-      content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-      background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px);
-      background-size:28px 28px;
-    }
-    @keyframes auroraShift {
-      0%   { opacity:1; transform:scale(1) translateX(0); }
-      50%  { opacity:.8; transform:scale(1.04) translateX(-20px); }
-      100% { opacity:1; transform:scale(.97) translateX(15px); }
-    }
+    /* Aurora */
+    html{background:#060e1c;min-height:100%}
+    html[data-theme="dark"]::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,#080f20 0%,#0d1b35 35%,#0e1f3a 60%,#090d1e 100%)}
+    html[data-theme="dark"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 12% 18%,rgba(91,99,240,.32) 0%,transparent 55%),radial-gradient(ellipse 55% 50% at 88% 78%,rgba(13,148,136,.24) 0%,transparent 52%),radial-gradient(ellipse 45% 40% at 55% 48%,rgba(124,58,237,.14) 0%,transparent 58%);animation:auroraShift 20s ease-in-out infinite alternate}
+    body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+    @keyframes auroraShift{0%{opacity:1;transform:scale(1) translateX(0)}50%{opacity:.8;transform:scale(1.04) translateX(-20px)}100%{opacity:1;transform:scale(.97) translateX(15px)}}
   </style>
   <style id="theme-overrides">
-  @keyframes auroraShift {
-    0%   { opacity:.85; transform:scale(1) translateY(0); }
-    100% { opacity:1;   transform:scale(1.04) translateY(-8px); }
-  }
-  html[data-theme="dark"]::before {
-    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-    background: linear-gradient(160deg, #080f20 0%, #0d1b35 35%, #0e1f3a 60%, #090d1e 100%);
-  }
-  html[data-theme="dark"]::after {
-    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-    background:
-      radial-gradient(ellipse 65% 55% at 12% 18%, rgba(91,99,240,.32) 0%, transparent 55%),
-      radial-gradient(ellipse 55% 50% at 88% 78%, rgba(13,148,136,.24) 0%, transparent 52%),
-      radial-gradient(ellipse 45% 40% at 55% 48%, rgba(124,58,237,.14) 0%, transparent 58%);
-    animation:auroraShift 20s ease-in-out infinite alternate;
-  }
-  html[data-theme="dark"] body {
-    background: transparent !important;
-    color: #f1f5f9 !important;
-  }
-  html[data-theme="dark"] nav,
-  html[data-theme="dark"] header {
-    background: rgba(6,14,28,.82) !important;
-    border-bottom: 1px solid rgba(255,255,255,.08) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
-  }
-  html[data-theme="dark"] nav .logo,
-  html[data-theme="dark"] header .logo,
-  html[data-theme="dark"] nav .logo-link,
-  html[data-theme="dark"] .nav-link,
-  html[data-theme="dark"] .nav-back { color: rgba(255,255,255,.85) !important; text-shadow: none !important; }
-  html[data-theme="dark"] nav .logo span,
-  html[data-theme="dark"] header .logo span { color: #818cf8 !important; }
-  html[data-theme="dark"] .btn-nav,
-  html[data-theme="dark"] .nav-cta {
-    background: #6366f1 !important; color: #fff !important;
-    border: 1px solid rgba(255,255,255,.12) !important;
-  }
-  html[data-theme="dark"] h1,
-  html[data-theme="dark"] h2,
-  html[data-theme="dark"] h3 { color: #f1f5f9 !important; }
-  html[data-theme="dark"] p { color: rgba(255,255,255,.75) !important; }
-  html[data-theme="dark"] label { color: rgba(255,255,255,.85) !important; }
+  @keyframes auroraShift{0%{opacity:.85;transform:scale(1) translateY(0)}100%{opacity:1;transform:scale(1.04) translateY(-8px)}}
+  html[data-theme="dark"]::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,#080f20 0%,#0d1b35 35%,#0e1f3a 60%,#090d1e 100%)}
+  html[data-theme="dark"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 12% 18%,rgba(91,99,240,.32) 0%,transparent 55%),radial-gradient(ellipse 55% 50% at 88% 78%,rgba(13,148,136,.24) 0%,transparent 52%),radial-gradient(ellipse 45% 40% at 55% 48%,rgba(124,58,237,.14) 0%,transparent 58%);animation:auroraShift 20s ease-in-out infinite alternate}
+  html[data-theme="dark"] body{background:transparent !important;color:#f1f5f9 !important;position:relative;z-index:1}
+  html[data-theme="dark"] main{position:relative;z-index:1}
+  html[data-theme="dark"] nav,html[data-theme="dark"] header{background:rgba(6,14,28,.82) !important;border-bottom:1px solid rgba(255,255,255,.08) !important;backdrop-filter:blur(16px) !important;-webkit-backdrop-filter:blur(16px) !important}
+  html[data-theme="dark"] nav .logo,html[data-theme="dark"] .nav-link,html[data-theme="dark"] .nav-back{color:rgba(255,255,255,.85) !important}
+  html[data-theme="dark"] nav .logo span{color:#818cf8 !important}
+  html[data-theme="dark"] .btn-nav{background:#6366f1 !important;color:#fff !important}
+  html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3{color:#f1f5f9 !important}
+  html[data-theme="dark"] p{color:rgba(255,255,255,.75) !important}
+  html[data-theme="dark"] label{color:rgba(255,255,255,.85) !important}
+  html[data-theme="dark"] .card,html[data-theme="dark"] .kban-col,html[data-theme="dark"] .job-card,html[data-theme="dark"] .stat{background:rgba(255,255,255,.07) !important;border:1px solid rgba(255,255,255,.12) !important;color:#f1f5f9 !important}
+  html[data-theme="dark"] .job-card.approved{background:rgba(22,163,74,.1) !important;border-color:rgba(134,239,172,.3) !important}
+  html[data-theme="dark"] .job-card.applied{background:rgba(79,110,247,.1) !important;border-color:rgba(165,180,252,.3) !important}
+  html[data-theme="dark"] .kban-pending .kban-hdr{background:rgba(146,64,14,.15) !important}
+  html[data-theme="dark"] .kban-approved .kban-hdr{background:rgba(22,101,52,.15) !important}
+  html[data-theme="dark"] .kban-applied .kban-hdr{background:rgba(55,48,163,.15) !important}
+  html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=email],html[data-theme="dark"] textarea,html[data-theme="dark"] select{background:rgba(255,255,255,.08) !important;border-color:rgba(255,255,255,.18) !important;color:#f1f5f9 !important}
+  html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:rgba(255,255,255,.4) !important}
+  html[data-theme="dark"] .filter-input{background:rgba(255,255,255,.08) !important;border-color:rgba(255,255,255,.18) !important;color:#f1f5f9 !important}
+  html[data-theme="dark"] .filter-clear{background:rgba(255,255,255,.07) !important;border-color:rgba(255,255,255,.18) !important;color:rgba(255,255,255,.7) !important}
+  html[data-theme="dark"] .btn-ghost{background:rgba(255,255,255,.08) !important;border-color:rgba(255,255,255,.18) !important;color:#f1f5f9 !important}
+  html[data-theme="dark"] .preview-content{background:#0f172a !important;border-color:rgba(255,255,255,.12) !important;color:#cbd5e1 !important}
+  html[data-theme="dark"] .preview-tab{background:rgba(255,255,255,.07) !important;border-color:rgba(255,255,255,.18) !important;color:rgba(255,255,255,.7) !important}
+  html[data-theme="dark"] .preview-tab.active{border-color:#818cf8 !important;color:#818cf8 !important;background:rgba(129,140,248,.1) !important}
+  html[data-theme="dark"] .job-title,html[data-theme="dark"] .drc-title{color:#f1f5f9 !important}
+  html[data-theme="dark"] .job-company,html[data-theme="dark"] .job-meta,html[data-theme="dark"] .drc-company{color:rgba(255,255,255,.65) !important}
+  html[data-theme="dark"] .stat-num{color:#f1f5f9 !important}
+  html[data-theme="dark"] .stat-label{color:rgba(255,255,255,.5) !important}
+  html[data-theme="dark"] .card-title{color:#f1f5f9 !important}
+  html[data-theme="dark"] .toggle-label{color:#f1f5f9 !important}
+  html[data-theme="dark"] .agent-banner.banner-inactive{background:rgba(255,255,255,.05) !important;border-color:rgba(255,255,255,.15) !important;color:rgba(255,255,255,.7) !important}
+  html[data-theme="dark"] .agent-tabs{border-bottom-color:rgba(255,255,255,.12) !important}
+  html[data-theme="dark"] .atab{color:rgba(255,255,255,.45) !important}
+  html[data-theme="dark"] .atab:hover{color:rgba(255,255,255,.8) !important}
+  html[data-theme="dark"] .atab.active{color:#818cf8 !important;border-bottom-color:#818cf8 !important}
+  /* Light mode */
+  html[data-theme="light"]::before,html[data-theme="light"]::after{display:none !important}
+  html[data-theme="light"] body{background:#f0f4f8 !important;color:#1e293b !important}
+  html[data-theme="light"] nav{background:rgba(255,255,255,.97) !important;border-bottom:1px solid #e2e8f0 !important;backdrop-filter:none !important}
+  html[data-theme="light"] nav .logo{color:#1e293b !important}
+  html[data-theme="light"] nav .logo span{color:#6366f1 !important}
+  html[data-theme="light"] .nav-link{color:#475569 !important}
+  html[data-theme="light"] .btn-nav{background:#6366f1 !important;color:#fff !important}
+  html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3{color:#1e293b !important}
+  html[data-theme="light"] p{color:#475569 !important}
+  html[data-theme="light"] label{color:#374151 !important}
+  html[data-theme="light"] .card,html[data-theme="light"] .kban-col,html[data-theme="light"] .stat{background:#fff !important;border:1px solid #e2e8f0 !important;box-shadow:0 1px 3px rgba(0,0,0,.06) !important;color:#1e293b !important}
+  html[data-theme="light"] .job-card{background:#fff !important;border-color:#e2e8f0 !important}
+  html[data-theme="light"] input[type=text],html[data-theme="light"] input[type=email],html[data-theme="light"] select{background:#fff !important;border-color:#e2e8f0 !important;color:#1e293b !important}
+  html[data-theme="light"] .filter-input{background:#fff !important;border-color:#e2e8f0 !important;color:#1e293b !important}
+  html[data-theme="light"] .stat-num{color:#1e293b !important}
+  html[data-theme="light"] .stat-label{color:#64748b !important}
+  html[data-theme="light"] .card-title,html[data-theme="light"] .toggle-label,html[data-theme="light"] .job-title{color:#1e293b !important}
+  html[data-theme="light"] .page-title{color:#1e293b !important}
+  html[data-theme="light"] .page-sub{color:#64748b !important}
+  html[data-theme="light"] .agent-tabs{border-bottom-color:#e2e8f0 !important}
+  html[data-theme="light"] .atab{color:#64748b !important}
+  html[data-theme="light"] .atab.active{color:#6366f1 !important;border-bottom-color:#6366f1 !important}
+  html[data-theme="light"] .discover-bar{background:#fff !important;border-color:#e2e8f0 !important}
+  html[data-theme="light"] .disc-label{color:#64748b !important}
+  html[data-theme="light"] .disc-input{background:#fff !important;border-color:#e2e8f0 !important;color:#1e293b !important}
+  html[data-theme="light"] .disc-input::placeholder{color:#94a3b8 !important}
+  html[data-theme="light"] .disc-chip{border-color:#e2e8f0 !important;color:#64748b !important}
+  html[data-theme="light"] .disc-chip.active{background:#6366f1 !important;border-color:#6366f1 !important;color:#fff !important}
+  html[data-theme="light"] .disc-result-card{background:#fff !important;border-color:#e2e8f0 !important}
+  html[data-theme="light"] .drc-title{color:#1e293b !important}
+  html[data-theme="light"] .drc-company{color:#64748b !important}
+  html[data-theme="light"] .drc-pill{background:#f1f5f9 !important;color:#64748b !important}
+  html[data-theme="light"] .drc-desc{color:#64748b !important}
+  html[data-theme="light"] .drc-logo{background:#f1f5f9 !important}
+  html[data-theme="light"] .disc-results-count{color:#64748b !important}
+  html[data-theme="light"] .disc-empty{color:#94a3b8 !important}
+  html[data-theme="light"] .btn-open-job{background:#f1f5f9 !important;border-color:#e2e8f0 !important;color:#374151 !important}
 
-  /* Cards / panels on dark background */
-  html[data-theme="dark"] .card,
-  html[data-theme="dark"] .form-card,
-  html[data-theme="dark"] .offer-card,
-  html[data-theme="dark"] .result-card,
-  html[data-theme="dark"] .section-card,
-  html[data-theme="dark"] .content-wrap,
-  html[data-theme="dark"] .main-card {
-    background: rgba(255,255,255,.07) !important;
-    border: 1px solid rgba(255,255,255,.12) !important;
-    color: #f1f5f9 !important;
-    position: relative; z-index: 1;
-  }
-  html[data-theme="dark"] input[type="text"],
-  html[data-theme="dark"] input[type="email"],
-  html[data-theme="dark"] input[type="number"],
-  html[data-theme="dark"] input[type="url"],
-  html[data-theme="dark"] input[type="password"],
-  html[data-theme="dark"] textarea,
-  html[data-theme="dark"] select {
-    background: rgba(255,255,255,.08) !important;
-    border-color: rgba(255,255,255,.18) !important;
-    color: #f1f5f9 !important;
-  }
-  html[data-theme="dark"] input::placeholder,
-  html[data-theme="dark"] textarea::placeholder { color: rgba(255,255,255,.4) !important; }
-  /* Stacking fix for content above aurora */
-  html[data-theme="dark"] body { position: relative; z-index: 1; }
-  html[data-theme="dark"] main { position: relative; z-index: 1; }
-
-  /* ── Theme toggle button ── */
-  #themeToggle {
-    background: transparent;
-    border: 1px solid rgba(255,255,255,.25);
-    color: inherit;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 16px;
-    cursor: pointer;
-    line-height: 1;
-    transition: background .15s, border-color .15s;
-    flex-shrink: 0;
-    margin-left: 8px;
-  }
-  #themeToggle:hover { background: rgba(255,255,255,.12); }
-
-  /* ══════ LIGHT MODE ══════ */
-  html[data-theme="light"]::before,
-  html[data-theme="light"]::after { display: none !important; }
-  html[data-theme="light"] body {
-    background: #f0f4f8 !important; color: #1e293b !important;
-  }
-  html[data-theme="light"] nav,
-  html[data-theme="light"] header {
-    background: rgba(255,255,255,.97) !important;
-    border-bottom: 1px solid #e2e8f0 !important;
-    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-  }
-  html[data-theme="light"] nav .logo,
-  html[data-theme="light"] header .logo,
-  html[data-theme="light"] nav .logo-link { color: #1e293b !important; text-shadow: none !important; }
-  html[data-theme="light"] nav .logo span,
-  html[data-theme="light"] header .logo span { color: #6366f1 !important; }
-  html[data-theme="light"] .nav-link,
-  html[data-theme="light"] .nav-back { color: #475569 !important; }
-  html[data-theme="light"] .nav-link:hover,
-  html[data-theme="light"] .nav-back:hover { color: #1e293b !important; }
-  html[data-theme="light"] .btn-nav,
-  html[data-theme="light"] .nav-cta {
-    background: #6366f1 !important; color: #fff !important; border-color: #6366f1 !important;
-  }
-  html[data-theme="light"] #themeToggle {
-    border-color: #d1d5db !important; color: #374151 !important;
-  }
-  html[data-theme="light"] #themeToggle:hover { background: #f3f4f6 !important; }
-  html[data-theme="light"] h1,
-  html[data-theme="light"] h2,
-  html[data-theme="light"] h3 { color: #1e293b !important; }
-  html[data-theme="light"] p { color: #475569 !important; }
-  html[data-theme="light"] label { color: #374151 !important; }
-  /* Cards */
-  html[data-theme="light"] .card,
-  html[data-theme="light"] .form-card,
-  html[data-theme="light"] .offer-card,
-  html[data-theme="light"] .result-card,
-  html[data-theme="light"] .section-card,
-  html[data-theme="light"] .content-wrap,
-  html[data-theme="light"] .main-card {
-    background: #fff !important; border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,.06) !important; color: #1e293b !important;
-  }
-  html[data-theme="light"] input[type="text"],
-  html[data-theme="light"] input[type="email"],
-  html[data-theme="light"] input[type="number"],
-  html[data-theme="light"] input[type="url"],
-  html[data-theme="light"] input[type="password"],
-  html[data-theme="light"] textarea,
-  html[data-theme="light"] select {
-    background: #fff !important; border-color: #e2e8f0 !important; color: #1e293b !important;
-  }
-  html[data-theme="light"] input::placeholder,
-  html[data-theme="light"] textarea::placeholder { color: #9ca3af !important; }
-
-  /* ── Pipeline/stage cards (tracker) ── */
-  html[data-theme="light"] .pipe-col {
-    background: #fff !important; border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
-  }
-  html[data-theme="light"] .pipe-col:hover,
-  html[data-theme="light"] .pipe-col.active { background: #eef2ff !important; border-color: #a5b4fc !important; }
-  html[data-theme="light"] .pipe-n { color: #1e293b !important; }
-  html[data-theme="light"] .pipe-l { color: #64748b !important; }
-
-  /* ── Table (tracker) ── */
-  html[data-theme="light"] .table-wrap {
-    background: #fff !important; border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important;
-  }
-  html[data-theme="light"] thead th { background: #f8fafc !important; color: #64748b !important; border-bottom: 1px solid #e2e8f0 !important; }
-  html[data-theme="light"] tbody tr { background: transparent !important; border-bottom: 1px solid #f1f5f9 !important; }
-  html[data-theme="light"] tbody tr:hover { background: #f8fafc !important; }
-  html[data-theme="light"] tbody td { color: #1e293b !important; }
-  html[data-theme="light"] .co-name   { color: #1e293b !important; font-weight: 700 !important; }
-  html[data-theme="light"] .role-name { color: #475569 !important; }
-  html[data-theme="light"] .date-cell { color: #64748b !important; }
-
-  /* ── Search / buttons ── */
-  html[data-theme="light"] .search-box,
-  html[data-theme="light"] .search-wrap input { background: #fff !important; border: 1px solid #e2e8f0 !important; color: #1e293b !important; }
-  html[data-theme="light"] .search-box::placeholder,
-  html[data-theme="light"] .search-wrap input::placeholder { color: #94a3b8 !important; }
-  html[data-theme="light"] .btn-export { background: #fff !important; border: 1px solid #e2e8f0 !important; color: #374151 !important; }
-  html[data-theme="light"] .btn-add,
-  html[data-theme="light"] .btn-primary { background: #6366f1 !important; color: #fff !important; }
-
-  /* ── Notes / inputs (tracker) ── */
-  html[data-theme="light"] .notes-cell textarea,
-  html[data-theme="light"] .note-ta { background: #f8fafc !important; border-color: #e2e8f0 !important; color: #1e293b !important; }
-  html[data-theme="light"] .mobile-card { background: #fff !important; border: 1px solid #e2e8f0 !important; }
-  html[data-theme="light"] .status-select { background: #fff !important; border-color: #e2e8f0 !important; color: #1e293b !important; }
-
-  /* ── Agent page ── */
-  html[data-theme="light"] .tab-bar { background: #fff !important; border-bottom: 1px solid #e2e8f0 !important; }
-  html[data-theme="light"] .tab-btn { color: #64748b !important; }
-  html[data-theme="light"] .tab-btn.active { color: #6366f1 !important; border-bottom-color: #6366f1 !important; }
-  html[data-theme="light"] .tab-panel,
-  html[data-theme="light"] .config-card,
-  html[data-theme="light"] .queue-card,
-  html[data-theme="light"] .stat-card,
-  html[data-theme="light"] .chat-wrap,
-  html[data-theme="light"] .queue-item {
-    background: #fff !important; border: 1px solid #e2e8f0 !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06) !important; color: #1e293b !important;
-  }
-  html[data-theme="light"] .chat-bubble-ai { background: #f1f5f9 !important; color: #1e293b !important; }
-  html[data-theme="light"] .chat-bubble-user { background: #6366f1 !important; color: #fff !important; }
-  html[data-theme="light"] .stat-num  { color: #1e293b !important; }
-  html[data-theme="light"] .stat-label { color: #64748b !important; }
-  html[data-theme="light"] .queue-co   { color: #1e293b !important; }
-  html[data-theme="light"] .queue-role { color: #475569 !important; }
-
-  /* ── App.html resume builder ── */
-  html[data-theme="light"] .step-panel { background: #fff !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.06) !important; }
-  html[data-theme="light"] .niche-card { background: #fff !important; border: 1px solid #e2e8f0 !important; color: #1e293b !important; }
-  html[data-theme="light"] .niche-card:hover { border-color: #a5b4fc !important; background: #eef2ff !important; }
-  html[data-theme="light"] .niche-card.selected { background: #eef2ff !important; border-color: #6366f1 !important; }
-  html[data-theme="light"] .niche-name { color: #1e293b !important; }
-  html[data-theme="light"] .tpl-card { background: #fff !important; border: 1px solid #e2e8f0 !important; }
-  html[data-theme="light"] .tpl-name { color: #1e293b !important; }
-  /* App drawer sidebar */
-  html[data-theme="light"] .app-drawer { background: #1e3a5f !important; }
-  html[data-theme="light"] .app-drawer-nav { background: transparent !important; }
-
-  /* ── Account page ── */
-  html[data-theme="light"] .account-card,
-  html[data-theme="light"] .pref-section,
-  html[data-theme="light"] .vault-card,
-  html[data-theme="light"] .section-card { background: #fff !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 1px 3px rgba(0,0,0,.06) !important; color: #1e293b !important; }
-  html[data-theme="light"] .section-title { color: #1e293b !important; }
-  html[data-theme="light"] .section-sub   { color: #64748b !important; }
-
-  /* ── Page titles ── */
-  html[data-theme="light"] .page-title { color: #1e293b !important; }
-  html[data-theme="light"] .page-sub   { color: #64748b !important; }
+  /* Toggle button */
+  #themeToggle{background:transparent;border:1px solid rgba(255,255,255,.25);color:inherit;border-radius:8px;padding:6px 10px;font-size:16px;cursor:pointer;line-height:1;transition:background .15s,border-color .15s;flex-shrink:0;margin-left:8px}
+  #themeToggle:hover{background:rgba(255,255,255,.12)}
+  html[data-theme="light"] #themeToggle{border-color:#d1d5db !important;color:#374151 !important}
+  html[data-theme="light"] #themeToggle:hover{background:#f3f4f6 !important}
   </style>
 </head>
 <body>
@@ -468,171 +341,224 @@
     <a href="/agent.html" class="nav-link active">🤖 ApplyAgent</a>
     <span id="navUser"></span>
     <a href="/app.html" class="btn-nav">Build Resume →</a>
-      <button id="themeToggle" aria-label="Toggle theme" onclick="toggleTheme()">🌙</button>
+    <button id="themeToggle" aria-label="Toggle theme" onclick="toggleTheme()">🌙</button>
   </div>
 </nav>
 
 <main>
   <div class="page-hdr">
     <div class="page-title">🤖 ApplyAgent <span class="badge">BETA</span></div>
-    <div class="page-sub">Your autonomous job application agent — finds matching roles, tailors resumes &amp; cover letters, and waits for your approval before applying.</div>
+    <div class="page-sub">Discover jobs, review matches, and track every application — all in one place.</div>
   </div>
 
-  <div class="layout">
-    <!-- Left: Config -->
-    <div>
-      <!-- Status banner -->
-      <div id="agentBanner" class="agent-banner banner-inactive">
-        <div id="bannerDot" class="banner-dot dot-inactive"></div>
-        <div class="banner-text">
-          <div id="bannerLabel" class="banner-label">Agent Inactive</div>
-          <div id="bannerSub" class="banner-sub">Configure and activate below</div>
+  <!-- Tab bar -->
+  <div class="agent-tabs">
+    <button class="atab active" onclick="switchAgentTab('discover',this)">🔍 Discover</button>
+    <button class="atab" onclick="switchAgentTab('queue',this)">📋 Queue <span id="pendingBadge" class="atab-badge" style="display:none">0</span></button>
+    <button class="atab" onclick="switchAgentTab('settings',this)">⚙️ Settings</button>
+  </div>
+
+  <!-- ══════ DISCOVER TAB ══════ -->
+  <div class="atab-pane active" id="pane-discover">
+    <div class="discover-bar">
+      <div class="discover-row">
+        <div class="disc-field">
+          <span class="disc-label">Job Title / Keywords</span>
+          <input class="disc-input" id="discTitle" type="text" placeholder="e.g. Business Analyst, PM…"/>
         </div>
+        <div class="disc-field">
+          <span class="disc-label">Location</span>
+          <input class="disc-input" id="discLoc" type="text" placeholder="e.g. Toronto, Remote Canada…"/>
+        </div>
+        <button class="btn-discover" id="discRunBtn" onclick="runDiscover()">🔍 Find Jobs</button>
       </div>
-
-      <div class="card">
-        <div class="card-title">⚙️ Agent Configuration</div>
-
-        <div class="toggle-row">
-          <span class="toggle-label">Agent Active</span>
-          <label class="toggle">
-            <input type="checkbox" id="agentActive" onchange="saveConfig()">
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="toggle-row">
-          <span class="toggle-label">Auto-approve</span>
-          <label class="toggle" title="Jobs above min ATS go straight to Approved">
-            <input type="checkbox" id="autoApprove" onchange="saveConfig()">
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="form-group">
-          <label>Job Title / Keywords</label>
-          <input id="cfgTitle" type="text" placeholder="e.g. Business Analyst" oninput="debounceSave()"/>
-        </div>
-        <div class="form-group">
-          <label>Location</label>
-          <input id="cfgLocation" type="text" placeholder="e.g. Calgary, AB or Remote Canada" oninput="debounceSave()"/>
-        </div>
-        <div class="row2">
-          <div class="form-group">
-            <label>Min ATS Score</label>
-            <div class="slider-wrap">
-              <input type="range" id="cfgAts" min="0" max="100" value="65" oninput="document.getElementById('cfgAtsVal').textContent=this.value" onchange="debounceSave()"/>
-              <span class="slider-val" id="cfgAtsVal">65</span>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Max Job Age</label>
-            <select id="cfgDays" onchange="debounceSave()">
-              <option value="3">Last 3 days</option>
-              <option value="7" selected>Last 7 days</option>
-              <option value="14">Last 14 days</option>
-              <option value="30">Last 30 days</option>
-            </select>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div>
+          <div class="disc-label" style="margin-bottom:7px">Work Type</div>
+          <div class="disc-chips">
+            <button class="disc-chip active" data-wt="any" onclick="discSetChip('wt',this)">Any</button>
+            <button class="disc-chip" data-wt="REMOTE" onclick="discSetChip('wt',this)">🌐 Remote</button>
+            <button class="disc-chip" data-wt="HYBRID" onclick="discSetChip('wt',this)">🏠 Hybrid</button>
+            <button class="disc-chip" data-wt="ONSITE" onclick="discSetChip('wt',this)">🏢 On-site</button>
           </div>
         </div>
-        <div class="form-group">
-          <label>Schedule</label>
-          <select id="cfgSchedule" onchange="debounceSave()">
-            <option value="daily">Daily (every morning)</option>
-            <option value="weekdays">Weekdays only</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Notify Email (optional)</label>
-          <input id="cfgEmail" type="email" placeholder="Defaults to your account email" oninput="debounceSave()"/>
-        </div>
-
-        <button class="btn btn-gradient" onclick="runNow()" id="btnRunNow">
-          ▶ Run Agent Now
-        </button>
-      </div>
-
-      <!-- Activity log -->
-      <div class="card">
-        <div class="card-title">📋 Activity Log</div>
-        <div class="log-box" id="logBox">
-          <span class="log-info">Waiting for agent to run…</span>
+        <div>
+          <div class="disc-label" style="margin-bottom:7px">Date Posted</div>
+          <div class="disc-chips">
+            <button class="disc-chip active" data-dp="any" onclick="discSetChip('dp',this)">Any time</button>
+            <button class="disc-chip" data-dp="today" onclick="discSetChip('dp',this)">Today</button>
+            <button class="disc-chip" data-dp="3days" onclick="discSetChip('dp',this)">3 days</button>
+            <button class="disc-chip" data-dp="week" onclick="discSetChip('dp',this)">This week</button>
+            <button class="disc-chip" data-dp="month" onclick="discSetChip('dp',this)">This month</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Right: Stats + Filter + Kanban -->
-    <div>
-      <div class="stats">
-        <div class="stat" onclick="switchTabByName('pending')">
-          <div class="stat-num" id="statPending">—</div>
-          <div class="stat-label">Pending</div>
+    <div id="discResultsWrap">
+      <div class="disc-empty">
+        <div class="disc-empty-icon">🔍</div>
+        <div class="disc-empty-title">Find your next role</div>
+        <div class="disc-empty-sub">Enter a job title and location, then hit Find Jobs.<br>Add anything interesting directly to your review queue.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ QUEUE TAB ══════ -->
+  <div class="atab-pane" id="pane-queue">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num" id="statPending">—</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="statApproved">—</div>
+        <div class="stat-label">Approved</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="statApplied">—</div>
+        <div class="stat-label">Applied</div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <input class="filter-input" id="filterInput" type="text" placeholder="🔍 Filter by role, company, or keyword…" oninput="onFilterInput(this.value)"/>
+      <button class="filter-clear" id="filterClearBtn" onclick="clearFilter()" style="display:none">✕ Clear</button>
+    </div>
+    <div class="filter-hint" id="filterHint" style="display:none"></div>
+
+    <div class="kanban-wrap"><div class="kanban">
+      <div class="kban-col kban-pending" id="col-pending">
+        <div class="kban-hdr">
+          <span>⏳</span>
+          <span class="kban-hdr-label">Pending Review</span>
+          <span class="kban-count" id="kban-count-pending">—</span>
         </div>
-        <div class="stat" onclick="switchTabByName('approved')">
-          <div class="stat-num" id="statApproved">—</div>
-          <div class="stat-label">Approved</div>
+        <div class="kban-body" id="kban-body-pending">
+          <div class="empty" style="padding:30px 10px">
+            <div class="empty-icon" style="font-size:2rem">⏳</div>
+            <div class="empty-sub">Discover jobs or run the agent to populate this queue</div>
+          </div>
         </div>
-        <div class="stat" onclick="switchTabByName('applied')">
-          <div class="stat-num" id="statApplied">—</div>
-          <div class="stat-label">Applied</div>
+      </div>
+      <div class="kban-col kban-approved" id="col-approved">
+        <div class="kban-hdr">
+          <span>✅</span>
+          <span class="kban-hdr-label">Approved — Ready to Apply</span>
+          <span class="kban-count" id="kban-count-approved">—</span>
+        </div>
+        <div class="kban-body" id="kban-body-approved">
+          <div class="empty" style="padding:30px 10px">
+            <div class="empty-icon" style="font-size:2rem">✅</div>
+            <div class="empty-sub">Approve pending jobs to see them here</div>
+          </div>
+        </div>
+      </div>
+      <div class="kban-col kban-applied" id="col-applied">
+        <div class="kban-hdr">
+          <span>🚀</span>
+          <span class="kban-hdr-label">Applied</span>
+          <span class="kban-count" id="kban-count-applied">—</span>
+        </div>
+        <div class="kban-body" id="kban-body-applied">
+          <div class="empty" style="padding:30px 10px">
+            <div class="empty-icon" style="font-size:2rem">🚀</div>
+            <div class="empty-sub">Applications you submit will appear here</div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ══════ SETTINGS TAB ══════ -->
+  <div class="atab-pane" id="pane-settings">
+    <div class="settings-layout">
+      <div>
+        <div id="agentBanner" class="agent-banner banner-inactive">
+          <div id="bannerDot" class="banner-dot dot-inactive"></div>
+          <div class="banner-text">
+            <div id="bannerLabel" class="banner-label">Agent Inactive</div>
+            <div id="bannerSub" class="banner-sub">Configure and activate below</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚙️ Automated Agent Config</div>
+          <div class="toggle-row">
+            <span class="toggle-label">Agent Active (auto-runs daily)</span>
+            <label class="toggle">
+              <input type="checkbox" id="agentActive" onchange="saveConfig()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">Auto-approve (jobs above min ATS)</span>
+            <label class="toggle" title="Jobs above min ATS go straight to Approved">
+              <input type="checkbox" id="autoApprove" onchange="saveConfig()">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label>Job Title / Keywords</label>
+            <input id="cfgTitle" type="text" placeholder="e.g. Business Analyst" oninput="debounceSave()"/>
+          </div>
+          <div class="form-group">
+            <label>Location</label>
+            <input id="cfgLocation" type="text" placeholder="e.g. Calgary, AB or Remote Canada" oninput="debounceSave()"/>
+          </div>
+          <div class="row2">
+            <div class="form-group">
+              <label>Min ATS Score</label>
+              <div class="slider-wrap">
+                <input type="range" id="cfgAts" min="0" max="100" value="65" oninput="document.getElementById('cfgAtsVal').textContent=this.value" onchange="debounceSave()"/>
+                <span class="slider-val" id="cfgAtsVal">65</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Max Job Age</label>
+              <select id="cfgDays" onchange="debounceSave()">
+                <option value="3">Last 3 days</option>
+                <option value="7" selected>Last 7 days</option>
+                <option value="14">Last 14 days</option>
+                <option value="30">Last 30 days</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Schedule</label>
+            <select id="cfgSchedule" onchange="debounceSave()">
+              <option value="daily">Daily (every morning)</option>
+              <option value="weekdays">Weekdays only</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Notify Email (optional)</label>
+            <input id="cfgEmail" type="email" placeholder="Defaults to your account email" oninput="debounceSave()"/>
+          </div>
+          <button class="btn btn-gradient" onclick="runNow()" id="btnRunNow">▶ Run Agent Now</button>
         </div>
       </div>
 
-      <div class="filter-bar">
-        <input class="filter-input" id="filterInput" type="text" placeholder="🔍 Filter by role, company, or keyword…" oninput="onFilterInput(this.value)"/>
-        <button class="filter-clear" id="filterClearBtn" onclick="clearFilter()" style="display:none">✕ Clear</button>
+      <div>
+        <div class="card">
+          <div class="card-title">📋 Activity Log</div>
+          <div class="log-box" id="logBox"><span class="log-info">Waiting for agent to run…</span></div>
+        </div>
+        <div class="card" style="margin-top:0">
+          <div class="card-title">ℹ️ How it works</div>
+          <div style="font-size:.88rem;line-height:1.75;color:var(--gray600)">
+            <p style="margin-bottom:8px">1. <strong>Discover</strong> — Search jobs manually and add interesting ones to your queue with one click.</p>
+            <p style="margin-bottom:8px">2. <strong>Automated Agent</strong> — Enable Agent Active and it runs daily, finds matching jobs, scores them against your resume, and queues them for your review.</p>
+            <p style="margin-bottom:8px">3. <strong>Queue</strong> — Review Pending jobs, approve the ones you like, then click Apply Now to open the posting and mark it applied.</p>
+            <p>All applications automatically log to your <a href="/tracker.html" style="color:var(--indigo);font-weight:700">Job Tracker</a>.</p>
+          </div>
+        </div>
       </div>
-      <div class="filter-hint" id="filterHint" style="display:none"></div>
-
-      <div class="kanban-wrap"><div class="kanban">
-        <!-- Pending column -->
-        <div class="kban-col kban-pending" id="col-pending">
-          <div class="kban-hdr">
-            <span>⏳</span>
-            <span class="kban-hdr-label">Pending Review</span>
-            <span class="kban-count" id="kban-count-pending">—</span>
-          </div>
-          <div class="kban-body" id="kban-body-pending">
-            <div class="empty" style="padding:30px 10px">
-              <div class="empty-icon" style="font-size:2rem">⏳</div>
-              <div class="empty-sub">Run the agent to find matching jobs</div>
-            </div>
-          </div>
-        </div>
-        <!-- Approved column -->
-        <div class="kban-col kban-approved" id="col-approved">
-          <div class="kban-hdr">
-            <span>✅</span>
-            <span class="kban-hdr-label">Approved — Ready to Apply</span>
-            <span class="kban-count" id="kban-count-approved">—</span>
-          </div>
-          <div class="kban-body" id="kban-body-approved">
-            <div class="empty" style="padding:30px 10px">
-              <div class="empty-icon" style="font-size:2rem">✅</div>
-              <div class="empty-sub">Approve pending jobs to see them here</div>
-            </div>
-          </div>
-        </div>
-        <!-- Applied column -->
-        <div class="kban-col kban-applied" id="col-applied">
-          <div class="kban-hdr">
-            <span>🚀</span>
-            <span class="kban-hdr-label">Applied</span>
-            <span class="kban-count" id="kban-count-applied">—</span>
-          </div>
-          <div class="kban-body" id="kban-body-applied">
-            <div class="empty" style="padding:30px 10px">
-              <div class="empty-icon" style="font-size:2rem">🚀</div>
-              <div class="empty-sub">Applications you submit will appear here</div>
-            </div>
-          </div>
-        </div>
-      </div></div><!-- end .kanban + .kanban-wrap -->
-    </div><!-- end right panel -->
-  </div><!-- end .layout -->
+    </div>
+  </div>
 </main>
 
-<!-- ── Floating chat widget ───────────────────────────────── -->
+<!-- Chat FAB -->
 <button class="chat-fab" onclick="toggleChat()" id="chatFab" title="Chat with ApplyAgent">
   <span id="chatFabIcon">🤖</span>
   <span class="chat-badge" id="chatBadge"></span>
@@ -647,18 +573,13 @@
     </div>
     <button class="chat-close" onclick="toggleChat()">✕</button>
   </div>
-
-  <div class="chat-messages" id="chatMessages">
-    <!-- Greeting injected by JS -->
-  </div>
-
+  <div class="chat-messages" id="chatMessages"></div>
   <div class="chat-action-row" id="chatChips">
     <button class="chat-chip" onclick="sendChip('Find me jobs')">🔍 Find me jobs</button>
-    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ What's pending?</button>
-    <button class="chat-chip" onclick="sendChip('Approve all pending jobs above 75%')">✅ Approve all 75%+</button>
+    <button class="chat-chip" onclick="sendChip('What jobs are pending my review?')">⏳ What\'s pending?</button>
+    <button class="chat-chip" onclick="sendChip('Approve all pending jobs above 75%')">✅ Approve 75%+</button>
     <button class="chat-chip" onclick="sendChip('Filter to remote jobs')">🌐 Remote only</button>
   </div>
-
   <div class="chat-input-row">
     <textarea class="chat-input" id="chatInput" placeholder="Ask me anything…" rows="1"
       onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
@@ -671,14 +592,19 @@
 'use strict';
 const BACKEND = 'https://tailorcv-onb9.onrender.com';
 let token = localStorage.getItem('tc_token') || '';
-let currentTab = 'pending'; // kept for chat context compatibility
 let saveTimer = null;
 let chatHistory = [];
 let chatOpen = false;
-let currentJobs = [];   // in-memory job list for chat context + filtering
+let currentJobs = [];
 let filterQuery = '';
+let currentTab = 'discover'; // for chat context
 
-// ── Auth guard ────────────────────────────────────────────────
+// Discover state
+let discWorkType = 'any';
+let discDatePosted = 'any';
+let discQueuedUrls = new Set(); // track already-queued jobs by URL
+
+// ── Auth guard ────────────────────────────────────────────────────────────────
 (async () => {
   if (!token) { window.location.href = '/auth.html'; return; }
   const r = await fetch(`${BACKEND}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
@@ -690,27 +616,167 @@ let filterQuery = '';
   await loadQueue();
   initChat(user);
 
-  // Handle ?tab= URL param (from email Review links)
+  // Handle ?tab= URL param
   const urlParams = new URLSearchParams(window.location.search);
   const tabParam = urlParams.get('tab');
-  if (tabParam && ['pending','approved','applied','rejected'].includes(tabParam)) {
-    switchTabByName(tabParam);
-    setTimeout(() => {
-      document.getElementById(`col-${tabParam}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }, 400);
+  if (tabParam === 'queue' || tabParam === 'pending' || tabParam === 'approved' || tabParam === 'applied') {
+    document.querySelectorAll('.atab').forEach((b,i) => b.classList.toggle('active', i===1));
+    document.querySelectorAll('.atab-pane').forEach((p,i) => p.classList.toggle('active', i===1));
+    currentTab = 'queue';
+    if (tabParam !== 'queue') {
+      setTimeout(() => document.getElementById(`col-${tabParam}`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' }), 400);
+    }
+  } else if (tabParam === 'settings') {
+    document.querySelectorAll('.atab').forEach((b,i) => b.classList.toggle('active', i===2));
+    document.querySelectorAll('.atab-pane').forEach((p,i) => p.classList.toggle('active', i===2));
+    currentTab = 'settings';
   }
 })();
 
-// ── Load config ───────────────────────────────────────────────
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchAgentTab(name, btn) {
+  currentTab = name;
+  document.querySelectorAll('.atab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const panes = ['discover','queue','settings'];
+  panes.forEach(p => {
+    const el = document.getElementById(`pane-${p}`);
+    if (el) el.classList.toggle('active', p === name);
+  });
+}
+
+// ── Discover tab ──────────────────────────────────────────────────────────────
+function discSetChip(group, btn) {
+  const container = btn.closest('.disc-chips');
+  container.querySelectorAll('.disc-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  if (group === 'wt') discWorkType = btn.dataset.wt;
+  if (group === 'dp') discDatePosted = btn.dataset.dp;
+}
+
+async function runDiscover() {
+  const title = document.getElementById('discTitle').value.trim();
+  if (!title) {
+    document.getElementById('discTitle').focus();
+    document.getElementById('discTitle').style.borderColor = '#ef4444';
+    setTimeout(() => document.getElementById('discTitle').style.borderColor = '', 2000);
+    return;
+  }
+  const loc = document.getElementById('discLoc').value.trim();
+  const btn = document.getElementById('discRunBtn');
+  const wrap = document.getElementById('discResultsWrap');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Searching…';
+  wrap.innerHTML = '<div class="disc-empty"><div class="disc-empty-icon" style="font-size:2rem;animation:spin .7s linear infinite;display:inline-block">⏳</div><div class="disc-empty-title" style="margin-top:14px">Searching jobs…</div></div>';
+
+  try {
+    const payload = {
+      query: title,
+      location: loc || undefined,
+      date_posted: discDatePosted === 'any' ? undefined : discDatePosted,
+      work_type: discWorkType === 'any' ? undefined : discWorkType,
+      num_pages: 1
+    };
+    const r = await fetch(`${BACKEND}/api/jobs-search`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) throw new Error(`Search failed (${r.status})`);
+    const data = await r.json();
+    const jobs = data.jobs || [];
+    renderDiscoverResults(jobs, title, loc);
+  } catch(e) {
+    wrap.innerHTML = `<div class="disc-empty"><div class="disc-empty-icon">⚠️</div><div class="disc-empty-title">Search failed</div><div class="disc-empty-sub">${e.message}</div></div>`;
+  }
+  btn.disabled = false;
+  btn.innerHTML = '🔍 Find Jobs';
+}
+
+function renderDiscoverResults(jobs, query, loc) {
+  const wrap = document.getElementById('discResultsWrap');
+  if (!jobs.length) {
+    wrap.innerHTML = `<div class="disc-empty"><div class="disc-empty-icon">🔭</div><div class="disc-empty-title">No results found</div><div class="disc-empty-sub">Try a different title or broaden the filters.</div></div>`;
+    return;
+  }
+  const hdr = `<div class="disc-results-hdr"><div class="disc-results-count">${jobs.length} jobs found for "${escH(query)}"${loc?' in '+escH(loc):''}</div></div>`;
+  const cards = jobs.map(j => discJobCard(j)).join('');
+  wrap.innerHTML = hdr + `<div id="discResults">${cards}</div>`;
+}
+
+function discJobCard(job) {
+  const initials = (job.company||'?').slice(0,2).toUpperCase();
+  const isQueued = discQueuedUrls.has(job.applyUrl || job.id || '');
+  const loc = job.location || (job.isRemote ? 'Remote' : '');
+  const posted = job.posted ? timeAgo(job.posted) : '';
+  const salary = job.salary ? `💰 ${job.salary}` : '';
+  return `
+    <div class="disc-result-card" id="drc-${esc(job.id||job.applyUrl||Math.random())}">
+      <div class="drc-top">
+        <div class="drc-logo">${initials}</div>
+        <div class="drc-info">
+          <div class="drc-title">${escH(job.title||'')}</div>
+          <div class="drc-company">${escH(job.company||'')}${loc?' · '+escH(loc):''}</div>
+          <div class="drc-meta">
+            ${job.isRemote?'<span class="drc-pill">🌐 Remote</span>':''}
+            ${job.employmentType?`<span class="drc-pill">${escH(job.employmentType)}</span>`:''}
+            ${posted?`<span class="drc-pill">🕒 ${posted}</span>`:''}
+            ${salary?`<span class="drc-pill">${salary}</span>`:''}
+          </div>
+        </div>
+      </div>
+      ${job.description?`<div class="drc-desc">${escH(job.description)}</div>`:''}
+      <div class="drc-actions">
+        ${isQueued
+          ? '<span class="queued-badge">✅ Added to Queue</span>'
+          : `<button class="btn-queue" onclick="addToQueue(${JSON.stringify({title:job.title,company:job.company,location:loc,applyUrl:job.applyUrl,description:job.description}).replace(/"/g,'&quot;')},this)">+ Add to Queue</button>`}
+        ${job.applyUrl?`<a class="btn-open-job" href="${escH(job.applyUrl)}" target="_blank" rel="noopener">🔗 View Job</a>`:''}
+      </div>
+    </div>`;
+}
+
+async function addToQueue(job, btn) {
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const r = await fetch(`${BACKEND}/api/agent/queue/add`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role:        job.title,
+        company:     job.company,
+        location:    job.location || '',
+        job_url:     job.applyUrl || '',
+        jd:          job.description || '',
+      })
+    });
+    if (!r.ok) throw new Error(await r.text());
+    btn.closest('.drc-actions').innerHTML = '<span class="queued-badge">✅ Added to Queue</span>';
+    if (job.applyUrl) discQueuedUrls.add(job.applyUrl);
+    // Refresh pending count
+    loadColumn('pending');
+    // Flash the Queue tab badge
+    const badge = document.getElementById('pendingBadge');
+    if (badge) {
+      const cur = parseInt(badge.textContent)||0;
+      badge.textContent = cur + 1;
+      badge.style.display = 'inline-flex';
+    }
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '+ Add to Queue';
+    alert('Failed to add: ' + e.message);
+  }
+}
+
+// ── Config ────────────────────────────────────────────────────────────────────
 async function loadConfig() {
   try {
     const r = await fetch(`${BACKEND}/api/agent/config`, { headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return;
     const cfg = await r.json();
-    if (!cfg || Object.keys(cfg).length === 0) {
-      document.getElementById('cfgTitle').placeholder = 'Enter job title e.g. Business Analyst';
-      return;
-    }
+    if (!cfg || !Object.keys(cfg).length) return;
     document.getElementById('cfgTitle').value        = cfg.job_title || '';
     document.getElementById('cfgLocation').value     = cfg.location || '';
     document.getElementById('cfgAts').value          = cfg.min_ats || 65;
@@ -719,11 +785,13 @@ async function loadConfig() {
     document.getElementById('cfgSchedule').value     = cfg.schedule || 'daily';
     document.getElementById('cfgEmail').value        = cfg.notify_email || '';
     document.getElementById('agentActive').checked   = cfg.active || false;
-    document.getElementById('autoApprove').checked  = cfg.auto_approve || false;
+    document.getElementById('autoApprove').checked   = cfg.auto_approve || false;
     updateBanner(cfg.active, cfg.last_run_at);
-  } catch(e) { console.error('loadConfig error:', e); }
+    // Pre-fill discover from config
+    if (cfg.job_title) document.getElementById('discTitle').value = cfg.job_title;
+    if (cfg.location)  document.getElementById('discLoc').value   = cfg.location;
+  } catch(e) {}
 }
-
 
 async function saveConfig() {
   const payload = {
@@ -763,49 +831,45 @@ function updateBanner(active, lastRun) {
     banner.className = 'agent-banner banner-inactive';
     dot.className    = 'banner-dot dot-inactive';
     label.textContent = 'Agent Inactive';
-    sub.textContent   = 'Toggle on to activate';
+    sub.textContent   = 'Toggle on to activate automated daily search';
   }
 }
 
-// ── Run now ───────────────────────────────────────────────────
+// ── Run now ───────────────────────────────────────────────────────────────────
 async function runNow() {
   const btn = document.getElementById('btnRunNow');
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> Agent Running…';
   logLine('Agent starting — searching for jobs…', 'info');
-
   try {
     const r = await fetch(`${BACKEND}/api/agent/run`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     });
     const data = await r.json();
-    if (data.error)   logLine(`Error: ${data.error}`, 'warn');
+    if (data.error)        logLine(`Error: ${data.error}`, 'warn');
     else if (data.skipped) logLine(`Skipped: ${data.reason}`, 'warn');
     else {
       logLine(`Found ${data.found} matching jobs`, 'info');
       logLine(`Queued ${data.queued} for your review`, 'ok');
-      if (data.queued > 0) loadQueue();
+      if (data.queued > 0) {
+        await loadQueue();
+        // Switch to Queue tab to show results
+        switchAgentTab('queue', document.querySelectorAll('.atab')[1]);
+      }
     }
   } catch(e) {
     logLine(`Error: ${e.message}`, 'warn');
   }
   btn.disabled = false;
   btn.innerHTML = '▶ Run Agent Now';
-  // Auto-switch to pending tab and scroll to queue
-  switchTabByName('pending');
-  setTimeout(() => {
-    document.getElementById('queueContainer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 300);
 }
 
-// ── Kanban: job stores per column ─────────────────────────────
+// ── Queue / Kanban ────────────────────────────────────────────────────────────
 const kbanJobs = { pending: [], approved: [], applied: [] };
 
-// ── Load all kanban columns in parallel ───────────────────────
 async function loadQueue() {
-  const statuses = ['pending', 'approved', 'applied'];
-  await Promise.all(statuses.map(s => loadColumn(s)));
+  await Promise.all(['pending','approved','applied'].map(s => loadColumn(s)));
   applyFilterToDOM();
 }
 
@@ -818,88 +882,73 @@ async function loadColumn(status) {
     });
     if (!r.ok) {
       kbanJobs[status] = [];
-      body.innerHTML = `<div class="empty" style="padding:20px 10px"><div>⚠️ Failed to load (${r.status})</div><div style="margin-top:6px"><button class="btn btn-ghost btn-sm" onclick="loadColumn('${status}').then(applyFilterToDOM)">Retry</button></div></div>`;
+      body.innerHTML = `<div class="empty" style="padding:20px 10px"><div>⚠️ Failed (${r.status})</div><button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="loadColumn('${status}').then(applyFilterToDOM)">Retry</button></div>`;
       return;
     }
     const data = await r.json();
     kbanJobs[status] = data.items || [];
-    // update stat card & kban badge count
     const count = kbanJobs[status].length;
     const capStatus = status.charAt(0).toUpperCase()+status.slice(1);
     const statEl = document.getElementById(`stat${capStatus}`);
     if (statEl) statEl.textContent = count;
     const kbCount = document.getElementById(`kban-count-${status}`);
     if (kbCount) kbCount.textContent = count;
-    if (status === 'pending' && count > 0) {
-      const badge = document.getElementById('chatBadge');
-      if (badge) { badge.textContent = count; badge.classList.add('show'); }
+    // Update pending badge on Queue tab
+    if (status === 'pending') {
+      const badge = document.getElementById('pendingBadge');
+      if (badge) {
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'inline-flex' : 'none';
+      }
+      if (count > 0) {
+        const chatBadge = document.getElementById('chatBadge');
+        if (chatBadge) { chatBadge.textContent = count; chatBadge.classList.add('show'); }
+      }
     }
   } catch(e) {
     kbanJobs[status] = [];
-    const safe = String(e.message).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    body.innerHTML = `<div class="empty" style="padding:20px 10px;font-size:.8rem;font-family:monospace">${safe}</div>`;
+    body.innerHTML = `<div class="empty" style="padding:20px 10px;font-size:.8rem">${String(e.message).replace(/</g,'&lt;')}</div>`;
   }
 }
 
-// currentJobs = all jobs across all columns (for chat context)
 function getAllJobs() { return [...kbanJobs.pending, ...kbanJobs.approved, ...kbanJobs.applied]; }
 
 function applyFilterToDOM() {
   const q = filterQuery.trim().toLowerCase();
-  let totalVisible = 0;
-  let totalAll = 0;
-
+  let totalVisible = 0, totalAll = 0;
   ['pending','approved','applied'].forEach(status => {
     const body = document.getElementById(`kban-body-${status}`);
     if (!body) return;
     const all = kbanJobs[status] || [];
     totalAll += all.length;
-    const items = q
-      ? all.filter(j =>
-          (j.role||'').toLowerCase().includes(q) ||
-          (j.company||'').toLowerCase().includes(q) ||
-          (j.location||'').toLowerCase().includes(q))
-      : all;
+    const items = q ? all.filter(j =>
+      (j.role||'').toLowerCase().includes(q) ||
+      (j.company||'').toLowerCase().includes(q) ||
+      (j.location||'').toLowerCase().includes(q)) : all;
     totalVisible += items.length;
-
-    const EMPTY_MSGS = {
-      pending:  { icon:'⏳', sub:'Run the agent to find matching jobs' },
-      approved: { icon:'✅', sub:'Approve pending jobs to see them here' },
-      applied:  { icon:'🚀', sub:'Applications you submit will appear here' },
+    const EMPTY = {
+      pending:  {icon:'⏳',sub:'Discover jobs or run the agent to populate this queue'},
+      approved: {icon:'✅',sub:'Approve pending jobs to see them here'},
+      applied:  {icon:'🚀',sub:'Applications you submit will appear here'},
     };
-    const e = EMPTY_MSGS[status];
-
+    const e = EMPTY[status];
     if (!items.length) {
-      if (!all.length && !q) {
-        body.innerHTML = `<div class="empty" style="padding:30px 10px"><div class="empty-icon" style="font-size:2rem">${e.icon}</div><div class="empty-sub">${e.sub}</div></div>`;
-      } else {
-        body.innerHTML = `<div class="empty" style="padding:20px 10px"><div>No matches for "${filterQuery}"</div></div>`;
-      }
+      body.innerHTML = !all.length && !q
+        ? `<div class="empty" style="padding:30px 10px"><div class="empty-icon" style="font-size:2rem">${e.icon}</div><div class="empty-sub">${e.sub}</div></div>`
+        : `<div class="empty" style="padding:20px 10px"><div>No matches for "${filterQuery}"</div></div>`;
     } else {
-      try {
-        body.innerHTML = items.map(job => jobCard(job)).join('');
-      } catch(err) {
-        body.innerHTML = `<div class="empty" style="padding:20px 10px">⚠️ Render error: ${err.message}</div>`;
-      }
+      body.innerHTML = items.map(job => jobCard(job)).join('');
     }
-    // update kban count badge
     const kbCount = document.getElementById(`kban-count-${status}`);
     if (kbCount) kbCount.textContent = q ? `${items.length}/${all.length}` : all.length;
   });
-
   const hint = document.getElementById('filterHint');
   if (hint) {
-    if (q) {
-      hint.style.display = 'block';
-      hint.textContent = `Showing ${totalVisible} of ${totalAll} jobs matching "${filterQuery}"`;
-    } else {
-      hint.style.display = 'none';
-    }
+    if (q) { hint.style.display='block'; hint.textContent=`Showing ${totalVisible} of ${totalAll} jobs matching "${filterQuery}"`; }
+    else hint.style.display='none';
   }
+  currentJobs = getAllJobs();
 }
-
-// sync currentJobs (top-level let) for chat context compatibility
-function refreshCurrentJobs() { currentJobs = getAllJobs(); }
 
 function onFilterInput(val) {
   filterQuery = val;
@@ -925,73 +974,63 @@ function jobCard(job) {
   const initials = (job.company||'?').slice(0,2).toUpperCase();
   const score = job.ats_score;
   const scoreClass = score>=75?'pill-green':score>=60?'pill-amber':'pill-red';
-  const scoreLabel = score!=null ? score+'% ATS' : 'ATS —';
+  const scoreLabel = score!=null ? score+'% ATS' : 'No ATS score';
   const statusBadge =
     job.status==='approved' ? '<span class="pill pill-green">✅ Approved</span>' :
     job.status==='applied'  ? '<span class="pill" style="background:#e0e7ff;color:#4338ca">🚀 Applied</span>' :
     job.status==='rejected' ? '<span class="pill pill-red">❌ Rejected</span>' :
     '<span class="pill pill-blue">⏳ Pending</span>';
-
   const dateStr = job.applied_at
     ? `Applied ${new Date(job.applied_at).toLocaleDateString()}`
     : job.found_at ? `Found ${new Date(job.found_at).toLocaleDateString()}` : '';
-
   const hasResume = !!job.resume_html;
-  const hasCL = !!job.cover_letter_html;
-
+  const hasCL     = !!job.cover_letter_html;
   let actions = '';
   if (job.status === 'pending') {
     actions = `
       <button class="btn btn-green btn-sm" onclick="approve('${job.id}',this)">✅ Approve</button>
       <button class="btn btn-red btn-sm" onclick="reject('${job.id}',this)">❌ Skip</button>
-      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
-      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+      ${job.job_url?`<a href="${escH(job.job_url)}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>`:''}
+      ${(hasResume||hasCL)?`<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>`:''}`;
   } else if (job.status === 'approved') {
     actions = `
       <button class="btn btn-gradient btn-sm" onclick="applyNow('${job.id}')">🚀 Apply Now</button>
-      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Posting</a>` : ''}
-      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+      ${job.job_url?`<a href="${escH(job.job_url)}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Posting</a>`:''}
+      ${(hasResume||hasCL)?`<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>`:''}`;
   } else {
     actions = `
-      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>` : ''}
-      ${(hasResume||hasCL) ? `<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>` : ''}`;
+      ${job.job_url?`<a href="${escH(job.job_url)}" target="_blank" class="btn btn-ghost btn-sm">🔗 View Job</a>`:''}
+      ${(hasResume||hasCL)?`<button class="btn btn-ghost btn-sm" onclick="togglePreview('${job.id}')">📄 Preview</button>`:''}`;
   }
-
-  // Preview / Apply Now drawer
   const applyFooter = job.status==='approved' ? `
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray200);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span style="font-size:.82rem;color:var(--gray600);flex:1">Open the job posting, apply, then come back and mark it done.</span>
-      ${job.job_url ? `<a href="${job.job_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 Open Posting</a>` : ''}
+      ${job.job_url?`<a href="${escH(job.job_url)}" target="_blank" class="btn btn-ghost btn-sm">🔗 Open Posting</a>`:''}
       <button class="btn btn-green btn-sm" id="markAppliedBtn-${job.id}" onclick="markApplied('${job.id}',this)">✅ Mark as Applied</button>
     </div>` : '';
-
   const previewSection = (hasResume||hasCL) ? `
     <div class="job-preview" id="preview-${job.id}">
       <div class="preview-tabs">
-        ${hasResume ? `<button class="preview-tab active" onclick="showPreviewTab('${job.id}','resume',this)">📄 Resume</button>` : ''}
-        ${hasCL ? `<button class="preview-tab ${!hasResume?'active':''}" onclick="showPreviewTab('${job.id}','cl',this)">✉️ Cover Letter</button>` : ''}
+        ${hasResume?`<button class="preview-tab active" onclick="showPreviewTab('${job.id}','resume',this)">📄 Resume</button>`:''}
+        ${hasCL?`<button class="preview-tab ${!hasResume?'active':''}" onclick="showPreviewTab('${job.id}','cl',this)">✉️ Cover Letter</button>`:''}
       </div>
-      ${hasResume ? `<div class="preview-content" id="pv-resume-${job.id}">${job.resume_html}</div>` : ''}
-      ${hasCL ? `<div class="preview-content" id="pv-cl-${job.id}" style="display:none">${job.cover_letter_html}</div>` : ''}
+      ${hasResume?`<div class="preview-content" id="pv-resume-${job.id}">${job.resume_html}</div>`:''}
+      ${hasCL?`<div class="preview-content" id="pv-cl-${job.id}" style="display:none">${job.cover_letter_html}</div>`:''}
       ${applyFooter}
-    </div>` : (job.status==='approved' ? `
-    <div class="job-preview" id="preview-${job.id}">
-      ${applyFooter}
-    </div>` : '');
-
+    </div>` : (job.status==='approved'?`<div class="job-preview" id="preview-${job.id}">${applyFooter}</div>`:'');
   return `
     <div class="job-card ${job.status!=='pending'?job.status:''}" id="card-${job.id}">
       <div class="job-top">
         <div class="job-logo">${initials}</div>
         <div class="job-info">
-          <div class="job-title">${job.role}</div>
-          <div class="job-company">${job.company}${job.location?' · '+job.location:''}</div>
+          <div class="job-title">${escH(job.role||'')}</div>
+          <div class="job-company">${escH(job.company||'')}${job.location?' · '+escH(job.location):''}</div>
           <div class="job-meta">
             ${statusBadge}
-            <span class="pill ${scoreClass}">${scoreLabel}</span>
+            ${score!=null?`<span class="pill ${scoreClass}">${scoreLabel}</span>`:''}
             ${hasResume?'<span class="pill pill-blue">📄 Resume ready</span>':''}
             ${hasCL?'<span class="pill pill-blue">✉️ Cover letter ready</span>':''}
-            ${dateStr?`<span class="pill pill-blue">${dateStr}</span>`:''}
+            ${dateStr?`<span class="pill pill-blue">${escH(dateStr)}</span>`:''}
           </div>
         </div>
       </div>
@@ -1000,310 +1039,35 @@ function jobCard(job) {
     </div>`;
 }
 
-async function approve(id, btn) {
-  btn.disabled = true; btn.textContent = '…';
-  const r = await fetch(`${BACKEND}/api/agent/approve/${id}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}` }
-  });
-  if (r.ok) {
-    logLine('Job approved — click Apply Now when ready to apply', 'ok');
-    await Promise.all([loadColumn('pending'), loadColumn('approved')]);
-    applyFilterToDOM();
-  } else {
-    btn.disabled = false; btn.textContent = '✅ Approve';
-  }
-}
+async function approve(id,btn){btn.disabled=true;btn.textContent='…';const r=await fetch(`${BACKEND}/api/agent/approve/${id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`}});if(r.ok){logLine('Job approved — click Apply Now when ready','ok');await Promise.all([loadColumn('pending'),loadColumn('approved')]);applyFilterToDOM();}else{btn.disabled=false;btn.textContent='✅ Approve';}}
+async function approveById(id){const r=await fetch(`${BACKEND}/api/agent/approve/${id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`}});if(r.ok){logLine(`Approved job ${id}`,'ok');await Promise.all([loadColumn('pending'),loadColumn('approved')]);applyFilterToDOM();}}
+async function rejectById(id){await fetch(`${BACKEND}/api/agent/reject/${id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({notes:'Skipped via chat'})});logLine(`Skipped job ${id}`,'info');await loadColumn('pending');applyFilterToDOM();}
+async function approveAllAbove(minScore){const eligible=(kbanJobs.pending||[]).filter(j=>(j.ats_score||0)>=minScore);if(!eligible.length){logLine(`No pending jobs with ATS ≥ ${minScore}%`,'warn');return;}logLine(`Approving ${eligible.length} jobs with ATS ≥ ${minScore}%…`,'info');for(const job of eligible){await fetch(`${BACKEND}/api/agent/approve/${job.id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`}});await new Promise(r=>setTimeout(r,150));}logLine(`Done — ${eligible.length} jobs approved`,'ok');await Promise.all([loadColumn('pending'),loadColumn('approved')]);applyFilterToDOM();}
+async function markApplied(id,btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>';const r=await fetch(`${BACKEND}/api/agent/apply/${id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'}});if(r.ok){logLine('Application marked as applied — logged to Tracker ✓','ok');await Promise.all([loadColumn('approved'),loadColumn('applied')]);applyFilterToDOM();document.getElementById('col-applied')?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});}else{btn.disabled=false;btn.textContent='✅ Mark as Applied';}}
+async function reject(id,btn){btn.disabled=true;btn.textContent='…';await fetch(`${BACKEND}/api/agent/reject/${id}`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({notes:'Rejected by user'})});await loadColumn('pending');applyFilterToDOM();}
+function applyNow(id){const pv=document.getElementById(`preview-${id}`);if(!pv)return;const isOpen=pv.classList.contains('show');pv.classList.toggle('show',!isOpen);if(!isOpen){const ft=pv.querySelector('.preview-tab');if(ft&&!pv.dataset.opened){pv.dataset.opened='1';ft.click();}setTimeout(()=>pv.scrollIntoView({behavior:'smooth',block:'nearest'}),80);}}
+function togglePreview(id){const el=document.getElementById(`preview-${id}`);if(el)el.classList.toggle('show');}
+function showPreviewTab(jobId,tab,btn){document.querySelectorAll(`#preview-${jobId} .preview-tab`).forEach(t=>t.classList.remove('active'));btn.classList.add('active');const resume=document.getElementById(`pv-resume-${jobId}`);const cl=document.getElementById(`pv-cl-${jobId}`);if(resume)resume.style.display=tab==='resume'?'block':'none';if(cl)cl.style.display=tab==='cl'?'block':'none';}
+function switchTabByName(tab){switchAgentTab('queue',document.querySelectorAll('.atab')[1]);setTimeout(()=>document.getElementById(`col-${tab}`)?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}),200);}
 
-async function approveById(id) {
-  const r = await fetch(`${BACKEND}/api/agent/approve/${id}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}` }
-  });
-  if (r.ok) {
-    logLine(`Approved job ${id}`, 'ok');
-    await Promise.all([loadColumn('pending'), loadColumn('approved')]);
-    applyFilterToDOM();
-  }
-}
+// ── Log ───────────────────────────────────────────────────────────────────────
+function logLine(msg,type='info'){const box=document.getElementById('logBox');const now=new Date().toLocaleTimeString();const cls=type==='ok'?'log-ok':type==='warn'?'log-warn':'log-info';const icon=type==='ok'?'✓':type==='warn'?'⚠':'›';box.innerHTML+=`\n<span class="${cls}">[${now}] ${icon} ${msg}</span>`;box.scrollTop=box.scrollHeight;}
 
-async function rejectById(id) {
-  await fetch(`${BACKEND}/api/agent/reject/${id}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ notes: 'Skipped via chat' })
-  });
-  logLine(`Skipped job ${id}`, 'info');
-  await loadColumn('pending');
-  applyFilterToDOM();
-}
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function initChat(user){const name=(user.email||'').split('@')[0];appendAgentMsg(`Hey ${name}! 👋 I'm ApplyAgent — your job search co-pilot.\n\nI can search for jobs, explain ATS scores, help prep for interviews, or answer career questions. What can I do for you?`);}
+function toggleChat(){chatOpen=!chatOpen;document.getElementById('chatPanel').classList.toggle('open',chatOpen);document.getElementById('chatFabIcon').textContent=chatOpen?'✕':'🤖';if(chatOpen){document.getElementById('chatBadge').classList.remove('show');document.getElementById('chatInput').focus();scrollChat();}}
+function appendAgentMsg(text){const msgs=document.getElementById('chatMessages');const div=document.createElement('div');div.className='chat-msg agent';div.textContent=text;msgs.appendChild(div);scrollChat();return div;}
+function appendUserMsg(text){const msgs=document.getElementById('chatMessages');const div=document.createElement('div');div.className='chat-msg user';div.textContent=text;msgs.appendChild(div);scrollChat();}
+function showTyping(){const msgs=document.getElementById('chatMessages');const div=document.createElement('div');div.className='chat-msg typing';div.id='typingIndicator';div.innerHTML='<div class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>';msgs.appendChild(div);scrollChat();}
+function hideTyping(){document.getElementById('typingIndicator')?.remove();}
+function scrollChat(){const msgs=document.getElementById('chatMessages');setTimeout(()=>msgs.scrollTop=msgs.scrollHeight,50);}
+function sendChip(text){document.getElementById('chatInput').value=text;sendChat();}
+async function sendChat(){const input=document.getElementById('chatInput');const msg=input.value.trim();if(!msg)return;input.value='';input.style.height='auto';document.getElementById('chatSend').disabled=true;document.getElementById('chatStatus').textContent='● Thinking…';appendUserMsg(msg);chatHistory.push({role:'user',content:msg});showTyping();const pageContext={currentTab,stats:{pending:parseInt(document.getElementById('statPending')?.textContent)||0,approved:parseInt(document.getElementById('statApproved')?.textContent)||0,applied:parseInt(document.getElementById('statApplied')?.textContent)||0},jobs:getAllJobs().map(j=>({id:j.id,role:j.role,company:j.company,ats_score:j.ats_score,location:j.location,status:j.status}))};try{const r=await fetch(`${BACKEND}/api/agent/chat`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({message:msg,history:chatHistory.slice(-10),pageContext})});hideTyping();if(!r.ok){const errData=await r.json().catch(()=>({}));appendAgentMsg(`Sorry, something went wrong (${r.status}${errData.error?': '+errData.error:''}). Try again in a moment.`);}else{const data=await r.json();const reply=data.reply||"I didn't quite get that — could you rephrase?";appendAgentMsg(reply);chatHistory.push({role:'assistant',content:reply});const act=data.action;if(act&&act.type){setTimeout(async()=>{switch(act.type){case'run_agent':appendAgentMsg('Starting job search now — check the Activity Log!');runNow();break;case'switch_tab':if(act.tab)switchTabByName(act.tab);break;case'filter_jobs':if(act.query){setFilter(act.query);appendAgentMsg(`Filtered to jobs matching "${act.query}".`);}break;case'approve_job':if(act.id){appendAgentMsg('Approving that job now…');await approveById(act.id);}break;case'reject_job':if(act.id){appendAgentMsg('Skipping that job…');await rejectById(act.id);}break;case'approve_all_above':const score=act.min_score||75;appendAgentMsg(`Approving all pending jobs with ATS ≥ ${score}%…`);await approveAllAbove(score);break;case'open_config':switchAgentTab('settings',document.querySelectorAll('.atab')[2]);document.getElementById('cfgTitle').scrollIntoView({behavior:'smooth',block:'center'});break;case'refresh':loadQueue();break;}},400);}}}catch(e){hideTyping();appendAgentMsg('Connection error. Check your internet and try again.');}document.getElementById('chatSend').disabled=false;document.getElementById('chatStatus').textContent='● Online — ready to help';}
 
-async function approveAllAbove(minScore) {
-  const eligible = (kbanJobs.pending||[]).filter(j => (j.ats_score||0) >= minScore);
-  if (!eligible.length) {
-    logLine(`No pending jobs with ATS ≥ ${minScore}%`, 'warn');
-    return;
-  }
-  logLine(`Approving ${eligible.length} jobs with ATS ≥ ${minScore}%…`, 'info');
-  for (const job of eligible) {
-    await fetch(`${BACKEND}/api/agent/approve/${job.id}`, {
-      method: 'POST', headers: { Authorization: `Bearer ${token}` }
-    });
-    await new Promise(r => setTimeout(r, 150)); // small delay between calls
-  }
-  logLine(`Done — ${eligible.length} jobs approved`, 'ok');
-  await Promise.all([loadColumn('pending'), loadColumn('approved')]);
-  applyFilterToDOM();
-}
-
-async function markApplied(id, btn) {
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spin"></span>';
-  const r = await fetch(`${BACKEND}/api/agent/apply/${id}`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
-  });
-  if (r.ok) {
-    logLine('Application marked as applied — logged to Tracker ✓', 'ok');
-    await Promise.all([loadColumn('approved'), loadColumn('applied')]);
-    applyFilterToDOM();
-    document.getElementById('col-applied')?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
-  } else {
-    btn.disabled = false; btn.textContent = '✅ Mark as Applied';
-  }
-}
-
-function applyNow(id) {
-  const preview = document.getElementById(`preview-${id}`);
-  if (!preview) return;
-  const isOpen = preview.classList.contains('show');
-  preview.classList.toggle('show', !isOpen);
-  if (!isOpen) {
-    // Activate first preview tab if hasn't been clicked yet
-    const firstTab = preview.querySelector('.preview-tab');
-    if (firstTab && !preview.dataset.opened) {
-      preview.dataset.opened = '1';
-      firstTab.click();
-    }
-    setTimeout(() => preview.scrollIntoView({ behavior:'smooth', block:'nearest' }), 80);
-  }
-}
-
-async function reject(id, btn) {
-  btn.disabled = true; btn.textContent = '…';
-  await fetch(`${BACKEND}/api/agent/reject/${id}`, {
-    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ notes: 'Rejected by user' })
-  });
-  await loadColumn('pending');
-  applyFilterToDOM();
-}
-
-function togglePreview(id) {
-  const el = document.getElementById(`preview-${id}`);
-  if (el) el.classList.toggle('show');
-}
-
-function showPreviewTab(jobId, tab, btn) {
-  document.querySelectorAll(`#preview-${jobId} .preview-tab`).forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  const resume = document.getElementById(`pv-resume-${jobId}`);
-  const cl     = document.getElementById(`pv-cl-${jobId}`);
-  if (resume) resume.style.display = tab==='resume' ? 'block' : 'none';
-  if (cl)     cl.style.display     = tab==='cl'     ? 'block' : 'none';
-}
-
-function switchTab(tab, btn) {
-  currentTab = tab;
-  // scroll the kanban column into view
-  document.getElementById(`col-${tab}`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
-}
-
-function switchTabByName(tab) {
-  currentTab = tab;
-  document.getElementById(`col-${tab}`)?.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
-}
-
-// ── Log helpers ───────────────────────────────────────────────
-function logLine(msg, type='info') {
-  const box = document.getElementById('logBox');
-  const now = new Date().toLocaleTimeString();
-  const cls = type==='ok'?'log-ok':type==='warn'?'log-warn':'log-info';
-  const icon = type==='ok'?'✓':type==='warn'?'⚠':'›';
-  box.innerHTML += `\n<span class="${cls}">[${now}] ${icon} ${msg}</span>`;
-  box.scrollTop = box.scrollHeight;
-}
-
-// ── Chat ──────────────────────────────────────────────────────
-function initChat(user) {
-  const name = (user.email||'').split('@')[0];
-  appendAgentMsg(`Hey ${name}! 👋 I'm ApplyAgent — your job search co-pilot.\n\nI can search for jobs matching your profile, explain ATS scores, help prep for interviews, or answer career questions. What can I do for you?`);
-}
-
-function toggleChat() {
-  chatOpen = !chatOpen;
-  document.getElementById('chatPanel').classList.toggle('open', chatOpen);
-  document.getElementById('chatFabIcon').textContent = chatOpen ? '✕' : '🤖';
-  if (chatOpen) {
-    document.getElementById('chatBadge').classList.remove('show');
-    document.getElementById('chatInput').focus();
-    scrollChat();
-  }
-}
-
-function appendAgentMsg(text) {
-  const msgs = document.getElementById('chatMessages');
-  const div = document.createElement('div');
-  div.className = 'chat-msg agent';
-  div.textContent = text;
-  msgs.appendChild(div);
-  scrollChat();
-  return div;
-}
-
-function appendUserMsg(text) {
-  const msgs = document.getElementById('chatMessages');
-  const div = document.createElement('div');
-  div.className = 'chat-msg user';
-  div.textContent = text;
-  msgs.appendChild(div);
-  scrollChat();
-}
-
-function showTyping() {
-  const msgs = document.getElementById('chatMessages');
-  const div = document.createElement('div');
-  div.className = 'chat-msg typing';
-  div.id = 'typingIndicator';
-  div.innerHTML = '<div class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>';
-  msgs.appendChild(div);
-  scrollChat();
-}
-
-function hideTyping() {
-  document.getElementById('typingIndicator')?.remove();
-}
-
-function scrollChat() {
-  const msgs = document.getElementById('chatMessages');
-  setTimeout(() => msgs.scrollTop = msgs.scrollHeight, 50);
-}
-
-function sendChip(text) {
-  document.getElementById('chatInput').value = text;
-  sendChat();
-}
-
-async function sendChat() {
-  const input = document.getElementById('chatInput');
-  const msg = input.value.trim();
-  if (!msg) return;
-
-  input.value = '';
-  input.style.height = 'auto';
-  document.getElementById('chatSend').disabled = true;
-  document.getElementById('chatStatus').textContent = '● Thinking…';
-
-  appendUserMsg(msg);
-  chatHistory.push({ role: 'user', content: msg });
-  showTyping();
-
-  // Build page context to send with every message
-  const pageContext = {
-    currentTab,
-    stats: {
-      pending:  parseInt(document.getElementById('statPending')?.textContent)||0,
-      approved: parseInt(document.getElementById('statApproved')?.textContent)||0,
-      applied:  parseInt(document.getElementById('statApplied')?.textContent)||0,
-    },
-    jobs: getAllJobs().map(j => ({
-      id: j.id, role: j.role, company: j.company,
-      ats_score: j.ats_score, location: j.location, status: j.status
-    }))
-  };
-
-  try {
-    const r = await fetch(`${BACKEND}/api/agent/chat`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: msg, history: chatHistory.slice(-10), pageContext }),
-    });
-    hideTyping();
-
-    if (!r.ok) {
-      const errData = await r.json().catch(() => ({}));
-      appendAgentMsg(`Sorry, something went wrong (${r.status}${errData.error ? ': ' + errData.error : ''}). Try again in a moment.`);
-    } else {
-      const data = await r.json();
-      const reply = data.reply || "I didn't quite get that — could you rephrase?";
-      appendAgentMsg(reply);
-      chatHistory.push({ role: 'assistant', content: reply });
-
-      // Handle structured action object
-      const act = data.action;
-      if (act && act.type) {
-        setTimeout(async () => {
-          switch (act.type) {
-            case 'run_agent':
-              appendAgentMsg('Starting the job search now — check the Activity Log!');
-              runNow();
-              break;
-            case 'switch_tab':
-              if (act.tab) switchTabByName(act.tab);
-              break;
-            case 'filter_jobs':
-              if (act.query) {
-                setFilter(act.query);
-                appendAgentMsg(`Filtered to jobs matching "${act.query}".`);
-              }
-              break;
-            case 'approve_job':
-              if (act.id) {
-                appendAgentMsg(`Approving that job now…`);
-                await approveById(act.id);
-              }
-              break;
-            case 'reject_job':
-              if (act.id) {
-                appendAgentMsg(`Skipping that job…`);
-                await rejectById(act.id);
-              }
-              break;
-            case 'approve_all_above':
-              const score = act.min_score || 75;
-              appendAgentMsg(`Approving all pending jobs with ATS ≥ ${score}%…`);
-              await approveAllAbove(score);
-              break;
-            case 'open_config':
-              document.getElementById('cfgTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
-              break;
-            case 'refresh':
-              loadQueue();
-              break;
-          }
-        }, 400);
-      }
-    }
-  } catch(e) {
-    hideTyping();
-    appendAgentMsg("Connection error. Check your internet and try again.");
-  }
-
-  document.getElementById('chatSend').disabled = false;
-  document.getElementById('chatStatus').textContent = '● Online — ready to help';
-}
-</script>
-
-<script>
-function toggleTheme() {
-  var cur = document.documentElement.getAttribute('data-theme') || 'dark';
-  var next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('applystack-theme', next);
-  var btn = document.getElementById('themeToggle');
-  if (btn) btn.textContent = next === 'dark' ? '🌙' : '☀️';
-}
-(function() {
-  var btn = document.getElementById('themeToggle');
-  if (btn) btn.textContent = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark' ? '🌙' : '☀️';
-})();
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s||'').replace(/[^a-zA-Z0-9_-]/g,'_');}
+function timeAgo(dateStr){try{const d=new Date(dateStr);const diff=(Date.now()-d)/1000;if(diff<3600)return Math.round(diff/60)+'m ago';if(diff<86400)return Math.round(diff/3600)+'h ago';return Math.round(diff/86400)+'d ago';}catch(e){return '';}}
 </script>
 
 <script>

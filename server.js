@@ -4283,6 +4283,23 @@ app.get('/api/agent/queue', requireAuth, async (req, res) => {
   }
 });
 
+app.post('/api/agent/queue/add', requireAuth, async (req, res) => {
+  try {
+    const { role, company, location, job_url, jd } = req.body || {};
+    if (!role || !company) return res.status(400).json({ error: 'role and company are required' });
+    const id = crypto.randomUUID();
+    await pool.query(
+      `INSERT INTO agent_queue (id, user_id, role, company, location, job_url, jd, status, found_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', NOW())`,
+      [id, req.user.id, role, company, location || null, job_url || null, jd || null]
+    );
+    res.json({ ok: true, id });
+  } catch (e) {
+    console.error('POST /api/agent/queue/add error:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.post('/api/agent/approve/:id', requireAuth, async (req, res) => {
   const r = await pool.query(`UPDATE agent_queue SET status='approved',reviewed_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING *`, [req.params.id, req.user.id]);
   if (!r.rows.length) return res.status(404).json({ error: 'Not found' });
