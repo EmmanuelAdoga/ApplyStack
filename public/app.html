@@ -2208,6 +2208,44 @@
   /* ── Page titles ── */
   html[data-theme="light"] .page-title { color: #1e293b !important; }
   html[data-theme="light"] .page-sub   { color: #64748b !important; }
+
+  /* ══ Template / resume preview exemptions ══
+     These selectors have higher specificity than the generic dark-mode
+     p/h1/h2/h3 overrides, so they win and restore document colors.      */
+  html[data-theme="dark"] .tpl-card,
+  html[data-theme="dark"] .tmc-slot,
+  html[data-theme="dark"] #pvPage,
+  html[data-theme="dark"] .cv-scaler { background: #fff !important; }
+
+  html[data-theme="dark"] .tpl-card p,
+  html[data-theme="dark"] .tpl-card h1,
+  html[data-theme="dark"] .tpl-card h2,
+  html[data-theme="dark"] .tpl-card h3,
+  html[data-theme="dark"] .tpl-card span,
+  html[data-theme="dark"] .tpl-card td,
+  html[data-theme="dark"] .tpl-card li,
+  html[data-theme="dark"] .tpl-card div,
+  html[data-theme="dark"] .tpl-card label { color: revert !important; background: revert !important; }
+
+  html[data-theme="dark"] .tmc-slot p,
+  html[data-theme="dark"] .tmc-slot h1,
+  html[data-theme="dark"] .tmc-slot h2,
+  html[data-theme="dark"] .tmc-slot h3,
+  html[data-theme="dark"] .tmc-slot span,
+  html[data-theme="dark"] .tmc-slot td,
+  html[data-theme="dark"] .tmc-slot div { color: revert !important; background: revert !important; }
+
+  html[data-theme="dark"] #pvPage p,
+  html[data-theme="dark"] #pvPage h1,
+  html[data-theme="dark"] #pvPage h2,
+  html[data-theme="dark"] #pvPage h3,
+  html[data-theme="dark"] #pvPage span,
+  html[data-theme="dark"] #pvPage td,
+  html[data-theme="dark"] #pvPage li,
+  html[data-theme="dark"] #pvPage div { color: revert !important; background: revert !important; }
+
+  /* Carousel side cards: slightly more visible at lower opacity */
+  html[data-theme="dark"] .tmc-slot-side { opacity: 0.85 !important; }
   </style>
 </head>
 <body>
