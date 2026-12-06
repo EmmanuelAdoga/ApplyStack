@@ -29,7 +29,7 @@
     .btn-nav{padding:9px 20px;background:var(--indigo);color:#fff;border-radius:50px;font-size:.88rem;font-weight:700;text-decoration:none}
     #navUser{font-size:.82rem;color:rgba(255,255,255,.5);font-weight:600}
 
-    main{max-width:1180px;margin:28px auto;padding:0 24px 100px;position:relative;z-index:1}
+    main{width:100%;max-width:1180px;margin:0 auto;padding:32px 24px 100px;box-sizing:border-box}
 
     /* Hero */
     .hero{margin-bottom:28px}
@@ -254,18 +254,15 @@
     .chat-send:hover{opacity:.85}
     .chat-send:disabled{opacity:.4;cursor:not-allowed}
 
-    /* Aurora / background — dark mode only */
-    html[data-theme="dark"]{background:#060e1c;min-height:100%}
-    html[data-theme="dark"]::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(160deg,#080f20 0%,#0d1b35 35%,#0e1f3a 60%,#090d1e 100%)}
-    html[data-theme="dark"]::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 12% 18%,rgba(91,99,240,.32) 0%,transparent 55%),radial-gradient(ellipse 55% 50% at 88% 78%,rgba(13,148,136,.24) 0%,transparent 52%),radial-gradient(ellipse 45% 40% at 55% 48%,rgba(124,58,237,.14) 0%,transparent 58%);animation:aShift 20s ease-in-out infinite alternate}
-    html[data-theme="dark"] body{background:transparent;position:relative;z-index:1}
-    html[data-theme="dark"] body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px);background-size:28px 28px}
+    /* Aurora — dark mode background layers */
+    html[data-theme="dark"]{background:#060e1c}
+    html[data-theme="dark"]::before{content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(160deg,#080f20 0%,#0d1b35 35%,#0e1f3a 60%,#090d1e 100%)}
+    html[data-theme="dark"]::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 65% 55% at 12% 18%,rgba(91,99,240,.32) 0%,transparent 55%),radial-gradient(ellipse 55% 50% at 88% 78%,rgba(13,148,136,.24) 0%,transparent 52%),radial-gradient(ellipse 45% 40% at 55% 48%,rgba(124,58,237,.14) 0%,transparent 58%);animation:aShift 20s ease-in-out infinite alternate}
     @keyframes aShift{0%{opacity:1;transform:scale(1)}100%{opacity:.85;transform:scale(1.04) translateX(-12px)}}
   </style>
   <style id="theme-overrides">
   /* ── Dark mode ──────────────────────────────────────────────────── */
   html[data-theme="dark"] body{background:transparent !important;color:#f1f5f9 !important}
-  html[data-theme="dark"] main,html[data-theme="dark"] nav{position:relative;z-index:1}
   html[data-theme="dark"] nav{background:rgba(6,14,28,.85) !important;border-bottom:1px solid rgba(255,255,255,.08) !important;backdrop-filter:blur(16px) !important}
   html[data-theme="dark"] .logo,html[data-theme="dark"] .nav-link{color:rgba(255,255,255,.8) !important}
   html[data-theme="dark"] .logo span{color:#818cf8 !important}
